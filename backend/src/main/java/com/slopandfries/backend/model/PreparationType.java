@@ -3,10 +3,10 @@ package com.slopandfries.backend.model;
 public enum PreparationType {
     COOK,
     BAKE,
-    ROAST,
+    FRY,
     STEW,
     GRILL,
-    FRY,
+    BREADED_FRY,
     STEAM,
     NO_HEAT,
     OTHER
