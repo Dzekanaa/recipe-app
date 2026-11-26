@@ -17,5 +17,9 @@ public class Allergen {
     private Long id;
 
     @Column(nullable = false, unique = true)
-    private String label;
+    private String name;
+
+    public Allergen(String name) {
+        this.name = name;
+    }
 }
