@@ -1,0 +1,12 @@
+package com.slopandfries.backend.repository;
+
+import com.slopandfries.backend.model.Account;
+import java.util.Optional;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface AccountRepository extends JpaRepository<Account, Long> {
+
+    Optional<Account> findByUsernameOrEmail(String username, String email);
+
+    boolean existsByUsername(String username);
+}

@@ -1,12 +1,11 @@
 package com.slopandfries.backend.repository;
 
 import com.slopandfries.backend.model.IngredientCategory;
-import java.util.Optional;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface IngredientCategoryRepository extends JpaRepository<IngredientCategory, Long> {
+public interface IngredientCategoryRepository extends LookupRepository<IngredientCategory> {
 
-    Optional<IngredientCategory> findByName(String name);
-
-    boolean existsByName(String name);
+    @Query("select count(i) from Ingredient i where i.category.id = :id")
+    long countIngredientsUsing(@Param("id") Long id);
 }

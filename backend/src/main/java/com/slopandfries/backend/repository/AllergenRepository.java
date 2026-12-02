@@ -1,12 +1,15 @@
 package com.slopandfries.backend.repository;
 
 import com.slopandfries.backend.model.Allergen;
-import java.util.Optional;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface AllergenRepository extends JpaRepository<Allergen, Long> {
+public interface AllergenRepository extends LookupRepository<Allergen> {
 
-    Optional<Allergen> findByName(String name);
+    @Query("select count(i) from Ingredient i join i.allergens a where a.id = :id")
+    long countIngredientsUsing(@Param("id") Long id);
 
-    boolean existsByName(String name);
+    // users who marked this allergen in their profile
+    @Query("select count(u) from User u join u.allergies a where a.id = :id")
+    long countUsersUsing(@Param("id") Long id);
 }
