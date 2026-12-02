@@ -25,7 +25,9 @@ public class RecipeIngredient {
     private Ingredient ingredient;
 
     // optional, e.g. "salt to taste"
-    private Double amount;
+    private Double quantity;
 
-    private String unitOfMeasurement;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private UnitOfMeasure unit;
 }

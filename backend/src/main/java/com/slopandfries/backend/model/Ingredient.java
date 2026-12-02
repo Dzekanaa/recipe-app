@@ -18,18 +18,21 @@ public class Ingredient {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false, unique = true)
+    private String name;
+
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "category_id")
+    private IngredientCategory category;
+
+    // default unit of measure
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String label;
+    private UnitOfMeasure unit;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private IngredientCategory category;
-
-    // null = generic ingredient, set = branded ingredient
-    private String brand;
-
-    @Column(nullable = false)
-    private String unitOfMeasurement;
+    private IngredientType type = IngredientType.GENERIC;
 
     @ManyToMany
     @JoinTable(

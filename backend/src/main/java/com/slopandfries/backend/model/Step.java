@@ -22,24 +22,24 @@ public class Step {
     @JoinColumn(name = "recipe_id")
     private Recipe recipe;
 
+    // position of the step in the recipe ("order" in the class diagram; "order" is an SQL keyword)
     @Column(nullable = false)
     private int stepNumber;
 
     @Column(nullable = false)
-    private String label;
+    private String title;
 
     @Column(columnDefinition = "TEXT")
     private String description;
 
-    @ElementCollection
-    @CollectionTable(name = "step_photos", joinColumns = @JoinColumn(name = "step_id"))
-    @Column(name = "photo")
-    private List<String> photos = new ArrayList<>();
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "step_id")
+    private List<Photo> photos = new ArrayList<>();
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private PreparationType preparation;
+    private PreparationType preparationType;
 
-    // required for every type except NO_HEAT and OTHER (validate in service/DTO)
-    private Float duration;
+    // duration in minutes; required for every type except NO_HEAT and OTHER (validate in service/DTO)
+    private Integer duration;
 }

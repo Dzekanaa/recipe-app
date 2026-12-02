@@ -5,11 +5,12 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+//Origin of a recipe (country, region and/or city). Stored inside the recipe row.
 @Embeddable
 @Getter
 @Setter
 @NoArgsConstructor
-public class Origin {
+public class Cuisine {
 
     private String country;
     private String region;
