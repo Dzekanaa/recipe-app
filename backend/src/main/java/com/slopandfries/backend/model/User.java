@@ -7,12 +7,35 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+// One class for every account. Administrators are users with role ADMIN
+// (replaces the old Account / User / Administrator hierarchy).
 @Entity
 @Table(name = "users")
 @Getter
 @Setter
 @NoArgsConstructor
-public class User extends Account {
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true)
+    private String username;
+
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @Column(nullable = false)
+    private String password;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private Role role = Role.USER;
+
+    // activation flag: becomes true after the activation e-mail is confirmed
+    @Column(nullable = false)
+    private boolean enabled = false;
 
     private String profilePicture;
 
@@ -44,4 +67,8 @@ public class User extends Account {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "allergen_id"))
     private Set<Allergen> allergies = new HashSet<>();
+
+    public boolean isAdmin() {
+        return role == Role.ADMIN;
+    }
 }
