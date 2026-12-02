@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
 
 @Component({
   selector: 'app-navbar',
@@ -24,6 +25,17 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
                 </a>
               </li>
             }
+            @if (auth.isAdmin()) {
+              <li>
+                <a
+                  routerLink="/admin"
+                  routerLinkActive="opacity-100"
+                  class="font-bold text-basecontent opacity-50 hover:opacity-100"
+                >
+                  Admin
+                </a>
+              </li>
+            }
           </ul>
         </div>
 
@@ -36,6 +48,8 @@ import { RouterLink, RouterLinkActive } from '@angular/router';
   `,
 })
 export class NavbarComponent {
+  protected readonly auth = inject(AuthService);
+
   protected readonly links = [
     { label: 'Home', path: '/home' },
     { label: 'Favorite Recipes', path: '/recipes' },
