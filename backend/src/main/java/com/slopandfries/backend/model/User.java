@@ -51,8 +51,6 @@ public class User {
     @Column(columnDefinition = "TEXT")
     private String bio;
 
-    private int numberOfRecipes = 0;
-
     @ManyToMany
     @JoinTable(
             name = "user_favorite_recipes",

@@ -36,6 +36,7 @@ public class SecurityConfig {
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()
                         // everything else stays open for now so other features keep working;
                         // tighten this when login/registration is finished
                         .anyRequest().permitAll())

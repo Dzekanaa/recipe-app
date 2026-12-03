@@ -1,0 +1,107 @@
+<section class="mx-auto max-w-2xl px-4 py-8">
+  <a routerLink="/profile" class="link link-hover mb-4 inline-flex items-center gap-1 text-sm text-base-content/70">
+    ← Back to profile
+  </a>
+  <h1 class="mb-6 text-2xl font-bold text-primary">Edit profile</h1>
+
+  @if (loading()) {
+    <div class="flex justify-center py-16">
+      <span class="loading loading-spinner loading-lg text-primary" aria-label="Loading"></span>
+    </div>
+  } @else if (loadError(); as err) {
+    <div role="alert" class="alert alert-error alert-soft">{{ err }}</div>
+  } @else if (profile(); as p) {
+    <form class="flex flex-col gap-6 rounded-box border border-base-300 bg-base-100 p-6 shadow-sm"
+      [formGroup]="form" (ngSubmit)="save()">
+
+      <!-- picture -->
+      <div class="flex flex-col items-center gap-4 sm:flex-row sm:items-center">
+        @if (shownPicture(); as src) {
+          <img [src]="src" alt="Profile picture preview"
+            class="h-28 w-28 shrink-0 rounded-full border border-base-300 bg-base-200 object-cover" />
+        } @else {
+          <div class="flex h-28 w-28 shrink-0 items-center justify-center rounded-full bg-primary text-4xl font-bold text-primary-content"
+            aria-hidden="true">
+            {{ initial() }}
+          </div>
+        }
+
+        <div class="flex flex-col items-center gap-2 sm:items-start">
+          <div class="flex flex-wrap justify-center gap-2">
+            <label class="btn btn-outline btn-primary btn-sm">
+              {{ shownPicture() ? 'Change picture' : 'Upload picture' }}
+              <input type="file" class="hidden" [accept]="accept" (change)="onPictureSelected($event)" />
+            </label>
+            @if (shownPicture()) {
+              <button type="button" class="btn btn-ghost btn-sm text-error" (click)="onRemovePicture()">Remove</button>
+            }
+            @if (newPicture() || removePicture()) {
+              <button type="button" class="btn btn-ghost btn-sm" (click)="onUndoPicture()">Undo</button>
+            }
+          </div>
+          <p class="text-xs text-base-content/60">JPG, PNG or WebP, up to 5 MB.</p>
+          @if (newPicture()) {
+            <p class="text-xs text-info">New picture will be saved when you click "Save changes".</p>
+          } @else if (removePicture()) {
+            <p class="text-xs text-warning">The picture will be removed when you click "Save changes".</p>
+          }
+          @if (pictureError(); as e) {
+            <p class="text-sm text-error" role="alert">{{ e }}</p>
+          }
+        </div>
+      </div>
+
+      <!-- username: shown, but cannot be changed -->
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Username</legend>
+        <input class="input w-full" [value]="p.username" disabled aria-describedby="username-hint" />
+        <p id="username-hint" class="label">The username can't be changed.</p>
+      </fieldset>
+
+      <!-- region -->
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Region</legend>
+        <select class="select w-full" formControlName="regionCode">
+          <option value="">No region</option>
+          @for (group of regionGroups(); track group.country) {
+            <optgroup [label]="group.country">
+              @for (r of group.regions; track r.code) {
+                <option [value]="r.code">{{ r.name }}</option>
+              }
+            </optgroup>
+          }
+        </select>
+        <p class="label">Your recipes will appear in this region on the map.</p>
+      </fieldset>
+
+      <!-- bio -->
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Biography</legend>
+        <textarea class="textarea h-36 w-full" formControlName="bio" placeholder="Tell others about your cooking…"
+          [class.textarea-error]="form.controls.bio.invalid"></textarea>
+        <p class="label justify-between">
+          @if (form.controls.bio.hasError('maxlength')) {
+            <span class="text-error">The biography is too long.</span>
+          } @else {
+            <span></span>
+          }
+          <span [class.text-error]="bioLength() > bioMax">{{ bioLength() }} / {{ bioMax }}</span>
+        </p>
+      </fieldset>
+
+      @if (saveError(); as e) {
+        <div role="alert" class="alert alert-error alert-soft">{{ e }}</div>
+      }
+
+      <div class="flex justify-end gap-2">
+        <a routerLink="/profile" class="btn btn-ghost" [class.btn-disabled]="saving()">Cancel</a>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || form.invalid">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          Save changes
+        </button>
+      </div>
+    </form>
+  }
+</section>
