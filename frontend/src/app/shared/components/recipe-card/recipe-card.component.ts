@@ -1,4 +1,4 @@
-import { Component, input } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 
 @Component({
   selector: 'app-recipe-card',
@@ -6,10 +6,11 @@ import { Component, input } from '@angular/core';
   template: `
     <article class="h-full rounded-[8px] bg-base-100 p-4 shadow-[0_4px_0_0_#C5B7A3]">
       <div class="relative">
-        @if (imageUrl()) {
+        @if (imageUrl() && !imageFailed()) {
           <img
             [src]="imageUrl()"
             [alt]="title()"
+            (error)="imageFailed.set(true)"
             class="aspect-[5/6] w-full rounded-[8px] object-cover"
           />
         } @else {
@@ -47,4 +48,5 @@ export class RecipeCardComponent {
   readonly servings = input.required<number>();
   readonly calories = input<number | null>(null);
   readonly rating = input<number | null>(null);
+  protected readonly imageFailed = signal(false);
 }

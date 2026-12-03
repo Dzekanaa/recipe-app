@@ -15,7 +15,8 @@ export const USE_MOCK_RECIPES = true;
 
 type SeededRecipe = RecipeSummary & { daysAgo: number };
 
-const photo = (seed: string) => `https://picsum.photos/seed/${seed}/800/600`;
+// photos live in frontend/public/recipe-photos/<name>.jpg
+const photo = (name: string) => `recipe-photos/${name}.jpg`;
 
 const SEEDED_RECIPES: SeededRecipe[] = [
   {
@@ -41,7 +42,7 @@ const SEEDED_RECIPES: SeededRecipe[] = [
   {
     id: 3,
     title: 'Chocolate Hazelnut Pancakes',
-    mainPhoto: photo('hazelnut-pancakes'),
+    mainPhoto: photo('chocolate-hazelnut-pancakes'),
     time: 45,
     servings: 4,
     calories: null,
