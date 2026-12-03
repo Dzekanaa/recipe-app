@@ -1,34 +1,59 @@
-import { Component } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { RecipeCardComponent } from '../../shared/components/recipe-card/recipe-card.component';
+import { RecipeSummary } from '../../shared/models/recipe-summary.model';
+import { DurationPipe } from '../../shared/pipes/duration.pipe';
+
+const PAGE_SIZE = 6;
+
+// Temporary sample data, replaced by data from the API in the next commits.
+const SAMPLE_RECIPES: RecipeSummary[] = Array.from({ length: 8 }, (_, i) => ({
+  id: i + 1,
+  title: 'Very epic Stake',
+  mainPhoto: 'stake.avif',
+  time: 180,
+  servings: 6,
+  calories: 2130,
+  averageRating: 4.5,
+}));
 
 @Component({
   selector: 'app-home-page',
-  imports: [RecipeCardComponent],
+  imports: [RecipeCardComponent, DurationPipe],
   template: `
-    <h1 class="px-90 py-4 text-2xl font-bold text-basecontent">Home</h1>
-    <div class="flex gap-2 px-90">
-      <button class="btn btn-primary">Primary</button>
-      <button class="btn btn-secondary">Secondary</button>
-      <button class="btn btn-accent">Accent</button>
-    </div>
-    <p class="px-90 py-8 font-semibold"> 
-    Lorem ipsum dolor sit amet, consectetur 
-    adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore 
-    magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco 
-    laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in 
-    reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. 
-    Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia 
-    deserunt mollit anim id est laborum.
-    </p>
-    <div class="grid gap-6 px-90 py-4 sm:grid-cols-2 lg:grid-cols-3">
-      <app-recipe-card
-        title="Very epic Stake"
-        imageUrl="stake.avif"
-        time="3h"
-        [servings]="6"
-        [calories]="2130"
-      />
+    <div class="mx-auto w-full max-w-180 px-4 py-10">
+      <section aria-labelledby="recipes-heading">
+        <h1 id="recipes-heading" class="text-3xl font-bold">Popular recipes</h1>
+
+        <div class="mt-4 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+          @for (recipe of visibleRecipes(); track recipe.id) {
+            <app-recipe-card
+              [title]="recipe.title"
+              [imageUrl]="recipe.mainPhoto"
+              [time]="recipe.time | duration"
+              [servings]="recipe.servings"
+              [calories]="recipe.calories ?? null"
+              [rating]="recipe.averageRating"
+            />
+          }
+        </div>
+
+        @if (hasMore()) {
+          <button type="button" class="btn btn-primary btn-sm mt-4" (click)="showMore()">
+            See more
+          </button>
+        }
+      </section>
     </div>
   `,
 })
-export class HomePageComponent {}
+export class HomePageComponent {
+  protected readonly recipes = signal<RecipeSummary[]>(SAMPLE_RECIPES);
+  private readonly visibleCount = signal(PAGE_SIZE);
+
+  protected readonly visibleRecipes = computed(() => this.recipes().slice(0, this.visibleCount()));
+  protected readonly hasMore = computed(() => this.recipes().length > this.visibleCount());
+
+  protected showMore(): void {
+    this.visibleCount.update((count) => count + PAGE_SIZE);
+  }
+}
