@@ -9,17 +9,16 @@ import { LOOKUP_TYPES } from '../../core/models/lookup.model';
     <section class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-8">
       <header>
         <h1 class="text-2xl font-bold text-primary">Admin</h1>
-        <p class="text-base-content/70">
-          Manage the values used in recipe forms and filters.
-        </p>
+        <p class="text-base-content/70">Manage the values used in recipes, and administrators.</p>
       </header>
 
-      <nav role="tablist" class="tabs tabs-border overflow-x-auto" aria-label="Lookup types">
+      <nav role="tablist" class="tabs tabs-border overflow-x-auto" aria-label="Admin sections">
         @for (t of types; track t.type) {
           <a role="tab" class="tab whitespace-nowrap" [routerLink]="t.type" routerLinkActive="tab-active">
             {{ t.title }}
           </a>
         }
+        <a role="tab" class="tab whitespace-nowrap" routerLink="users" routerLinkActive="tab-active">Users</a>
       </nav>
 
       <router-outlet />

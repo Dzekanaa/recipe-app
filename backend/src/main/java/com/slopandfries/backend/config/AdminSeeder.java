@@ -1,7 +1,8 @@
 package com.slopandfries.backend.config;
 
-import com.slopandfries.backend.model.Administrator;
-import com.slopandfries.backend.repository.AccountRepository;
+import com.slopandfries.backend.model.Role;
+import com.slopandfries.backend.model.User;
+import com.slopandfries.backend.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -10,23 +11,23 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-// Creates the first administrator account if it does not exist yet.
+// Creates the predefined administrator if it does not exist yet.
 // Credentials come from application.properties (app.admin.*).
 @Component
 @ConditionalOnProperty(name = "app.seed.enabled", havingValue = "true", matchIfMissing = true)
 public class AdminSeeder implements ApplicationRunner {
 
-    private final AccountRepository accounts;
+    private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final String username;
     private final String email;
     private final String password;
 
-    public AdminSeeder(AccountRepository accounts, PasswordEncoder passwordEncoder,
+    public AdminSeeder(UserRepository users, PasswordEncoder passwordEncoder,
                        @Value("${app.admin.username:admin}") String username,
                        @Value("${app.admin.email:admin@slopandfries.com}") String email,
                        @Value("${app.admin.password:admin123}") String password) {
-        this.accounts = accounts;
+        this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.username = username;
         this.email = email;
@@ -36,13 +37,14 @@ public class AdminSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (accounts.existsByUsername(username)) return;
+        if (users.existsByUsername(username)) return;
 
-        Administrator admin = new Administrator();
+        User admin = new User();
         admin.setUsername(username);
         admin.setEmail(email);
         admin.setPassword(passwordEncoder.encode(password));
+        admin.setRole(Role.ADMIN);
         admin.setEnabled(true);
-        accounts.save(admin);
+        users.save(admin);
     }
 }

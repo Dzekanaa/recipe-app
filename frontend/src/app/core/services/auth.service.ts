@@ -1,4 +1,11 @@
 import { Injectable } from '@angular/core';
+import { Role } from '../models/user.model';
+
+interface JwtPayload {
+  sub?: string;
+  role?: Role;
+  exp?: number; // seconds since 1970
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -8,26 +15,39 @@ export class AuthService {
     return localStorage.getItem(this.TOKEN_KEY);
   }
 
+  // a token exists and has not expired
   isLoggedIn(): boolean {
-    return !!this.getToken();
+    const payload = this.payload();
+    return !!payload && (!payload.exp || payload.exp * 1000 > Date.now());
   }
 
   logout(): void {
     localStorage.removeItem(this.TOKEN_KEY);
   }
 
-  // reads the "role" claim from the JWT payload (agree on the claim name with the backend)
-  getRole(): string | null {
-    const token = this.getToken();
-    if (!token) return null;
-    try {
-      return JSON.parse(atob(token.split('.')[1])).role ?? null;
-    } catch {
-      return null;
-    }
+  getUsername(): string | null {
+    return this.isLoggedIn() ? (this.payload()?.sub ?? null) : null;
+  }
+
+  // "role" claim from the JWT (set by the backend: ADMIN | USER)
+  getRole(): Role | null {
+    return this.isLoggedIn() ? (this.payload()?.role ?? null) : null;
   }
 
   isAdmin(): boolean {
     return this.getRole() === 'ADMIN';
+  }
+
+  private payload(): JwtPayload | null {
+    const token = this.getToken();
+    if (!token) return null;
+    try {
+      // JWT uses base64url ("-" and "_", no padding); atob only understands plain base64
+      const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+      return JSON.parse(atob(padded)) as JwtPayload;
+    } catch {
+      return null;
+    }
   }
 }

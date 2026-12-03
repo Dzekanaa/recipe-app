@@ -1,0 +1,142 @@
+<div class="flex flex-col gap-4">
+  <label class="input w-full sm:w-80">
+    <svg class="h-4 w-4 opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+      stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+      <circle cx="11" cy="11" r="7" />
+      <path d="m20 20-3.5-3.5" />
+    </svg>
+    <input type="search" placeholder="Search by username or e-mail…" aria-label="Search users"
+      [value]="searchText()" (input)="searchText.set($any($event.target).value)" />
+  </label>
+
+  @if (loadError(); as err) {
+    <div role="alert" class="alert alert-error alert-soft">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-sm" (click)="reload()">Try again</button>
+    </div>
+  }
+
+  <div class="relative overflow-x-auto rounded-box border border-base-300 bg-base-100">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Username</th>
+          <th>E-mail</th>
+          <th>Status</th>
+          <th>Role</th>
+          <th class="text-right">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (user of result()?.content ?? []; track user.id) {
+          <tr class="hover:bg-base-200">
+            <td class="font-medium">
+              {{ user.username }}
+              @if (user.username === currentUsername) {
+                <span class="text-base-content/50">(you)</span>
+              }
+            </td>
+            <td>{{ user.email }}</td>
+            <td>
+              @if (user.enabled) {
+                <span class="badge badge-soft badge-success">Active</span>
+              } @else {
+                <span class="badge badge-soft badge-warning">Not activated</span>
+              }
+            </td>
+            <td>
+              @if (user.role === 'ADMIN') {
+                <span class="badge badge-primary">Admin</span>
+              } @else {
+                <span class="badge badge-ghost">User</span>
+              }
+            </td>
+            <td class="text-right">
+              @if (user.role !== 'ADMIN') {
+                <span [attr.title]="user.enabled ? null : 'The user has to activate their account first.'">
+                  <button type="button" class="btn btn-sm btn-outline btn-primary" [disabled]="!user.enabled"
+                    (click)="openConfirm(user)">
+                    Make admin
+                  </button>
+                </span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          @if (!loading() && !loadError()) {
+            <tr>
+              <td colspan="5" class="py-10 text-center text-base-content/60">
+                @if (searchText().trim()) {
+                  No users match "{{ searchText().trim() }}".
+                } @else {
+                  No users yet.
+                }
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    @if (loading()) {
+      <div class="absolute inset-0 flex min-h-24 items-center justify-center bg-base-100/60">
+        <span class="loading loading-spinner loading-md" aria-label="Loading"></span>
+      </div>
+    }
+  </div>
+
+  @if (result(); as r) {
+    @if (r.totalElements > 0) {
+      <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span class="text-base-content/70">Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ r.totalElements }}</span>
+        @if (r.totalPages > 1) {
+          <div class="join">
+            <button type="button" class="join-item btn btn-sm" aria-label="Previous page"
+              [disabled]="r.page === 0" (click)="goTo(r.page - 1)">«</button>
+            <span class="join-item btn btn-sm pointer-events-none">Page {{ r.page + 1 }} of {{ r.totalPages }}</span>
+            <button type="button" class="join-item btn btn-sm" aria-label="Next page"
+              [disabled]="r.page >= r.totalPages - 1" (click)="goTo(r.page + 1)">»</button>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+@if (confirmUser(); as user) {
+  <div class="modal modal-open" role="alertdialog" aria-modal="true" aria-labelledby="assign-admin-title">
+    <div class="modal-box">
+      <h3 id="assign-admin-title" class="text-lg font-bold">Make {{ user.username }} an administrator?</h3>
+      <p class="py-3">
+        <strong>{{ user.username }}</strong> ({{ user.email }}) will be able to manage lookup values and
+        users, including giving the administrator role to others.
+      </p>
+      <p class="text-sm text-base-content/70">The change applies after their next sign-in.</p>
+      @if (dialogError(); as e) {
+        <div role="alert" class="alert alert-error alert-soft mt-3">{{ e }}</div>
+      }
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="closeDialog()">
+          {{ dialogError() ? 'Close' : 'Cancel' }}
+        </button>
+        @if (!dialogError()) {
+          <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="confirmAssign()">
+            @if (saving()) {
+              <span class="loading loading-spinner loading-sm"></span>
+            }
+            Make admin
+          </button>
+        }
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="closeDialog()"></div>
+  </div>
+}
+
+@if (notice(); as n) {
+  <div class="toast toast-end z-50" role="status">
+    <div class="alert" [class.alert-success]="n.type === 'success'" [class.alert-error]="n.type === 'error'">
+      <span>{{ n.text }}</span>
+    </div>
+  </div>
+}
