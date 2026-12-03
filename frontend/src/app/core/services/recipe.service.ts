@@ -11,4 +11,8 @@ export class RecipeService {
   getNewest(): Observable<RecipeSummary[]> {
     return this.http.get<RecipeSummary[]>(`${this.API}/newest`);
   }
+
+  getPopular(): Observable<RecipeSummary[]> {
+    return this.http.get<RecipeSummary[]>(`${this.API}/popular`);
+  }
 }
