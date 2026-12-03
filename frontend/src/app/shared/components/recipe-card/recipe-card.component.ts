@@ -2,8 +2,9 @@ import { Component, input } from '@angular/core';
 
 @Component({
   selector: 'app-recipe-card',
+  host: { class: 'block h-full' },
   template: `
-    <article class="rounded-[8px] bg-base-100 p-4 shadow-[0_4px_0_0_#C5B7A3]">
+    <article class="h-full rounded-[8px] bg-base-100 p-4 shadow-[0_4px_0_0_#C5B7A3]">
       <div class="relative">
         @if (imageUrl()) {
           <img
