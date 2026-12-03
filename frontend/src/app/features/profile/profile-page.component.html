@@ -1,0 +1,104 @@
+<section class="mx-auto max-w-4xl px-4 py-8">
+  @if (loading()) {
+    <!-- skeleton while loading -->
+    <div class="overflow-hidden rounded-box border border-base-300 bg-base-100">
+      <div class="skeleton h-32 rounded-none"></div>
+      <div class="flex flex-col gap-4 p-6 sm:flex-row sm:items-end">
+        <div class="skeleton -mt-16 h-28 w-28 shrink-0 rounded-full"></div>
+        <div class="flex flex-1 flex-col gap-2">
+          <div class="skeleton h-6 w-48"></div>
+          <div class="skeleton h-4 w-32"></div>
+        </div>
+      </div>
+    </div>
+  } @else if (notFound()) {
+    <div class="flex flex-col items-center gap-3 rounded-box border border-base-300 bg-base-100 py-16 text-center">
+      <p class="text-5xl" aria-hidden="true">🍽️</p>
+      <h1 class="text-xl font-bold">User not found</h1>
+      <p class="text-base-content/70">There is no user called "{{ username() }}".</p>
+      <a routerLink="/home" class="btn btn-primary btn-sm mt-2">Back to home</a>
+    </div>
+  } @else if (error(); as err) {
+    <div role="alert" class="alert alert-error alert-soft">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-sm" (click)="reload()">Try again</button>
+    </div>
+  } @else if (profile(); as p) {
+    <article class="overflow-hidden rounded-box border border-base-300 bg-base-100 shadow-sm">
+      <!-- cover -->
+      <div class="h-32 bg-gradient-to-r from-primary/80 via-primary/50 to-secondary/60 sm:h-40"></div>
+
+      <div class="px-6 pb-6">
+        <!-- avatar + name + actions -->
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div class="flex flex-col gap-4 sm:flex-row sm:items-end">
+            <div class="-mt-14 sm:-mt-16">
+              @if (pictureUrl(); as src) {
+                <img [src]="src" [alt]="p.username + ' profile picture'"
+                  class="h-28 w-28 rounded-full border-4 border-base-100 bg-base-200 object-cover shadow-md sm:h-32 sm:w-32" />
+              } @else {
+                <div class="flex h-28 w-28 items-center justify-center rounded-full border-4 border-base-100 bg-primary text-4xl font-bold text-primary-content shadow-md sm:h-32 sm:w-32"
+                  aria-hidden="true">
+                  {{ initial() }}
+                </div>
+              }
+            </div>
+
+            <div class="flex flex-col gap-1 pb-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <h1 class="text-2xl font-bold">{{ p.username }}</h1>
+                @if (p.role === 'ADMIN') {
+                  <span class="badge badge-primary badge-sm">Admin</span>
+                }
+              </div>
+              @if (region(); as r) {
+                <p class="flex items-center gap-1 text-sm text-base-content/70">
+                  <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21Z" />
+                    <circle cx="12" cy="9.5" r="2.5" />
+                  </svg>
+                  {{ r }}
+                </p>
+              }
+              @if (isOwn() && p.email) {
+                <p class="text-sm text-base-content/60" title="Only you can see your e-mail">{{ p.email }}</p>
+              }
+            </div>
+          </div>
+
+          @if (isOwn()) {
+            <a routerLink="/profile/edit" class="btn btn-outline btn-primary btn-sm self-start sm:self-end">
+              Edit profile
+            </a>
+          }
+        </div>
+
+        <!-- stats -->
+        <div class="stats mt-6 w-full border border-base-300 sm:w-auto">
+          <div class="stat px-6 py-3">
+            <div class="stat-title">Published recipes</div>
+            <div class="stat-value text-primary">{{ p.publishedRecipes }}</div>
+          </div>
+        </div>
+
+        <!-- bio -->
+        <div class="mt-6">
+          <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-base-content/60">About</h2>
+          @if (p.bio) {
+            <p class="whitespace-pre-line leading-relaxed">{{ p.bio }}</p>
+          } @else if (isOwn()) {
+            <p class="text-base-content/60">
+              You haven't written anything about yourself yet.
+              <a routerLink="/profile/edit" class="link link-primary">Add a biography</a>
+            </p>
+          } @else {
+            <p class="text-base-content/60">{{ p.username }} hasn't written a biography yet.</p>
+          }
+        </div>
+      </div>
+    </article>
+  }
+</section>
+
+<app-toast-container />
