@@ -9,4 +9,7 @@ public interface RecipeRepository extends JpaRepository<Recipe, Long> {
     Optional<Recipe> findByTitle(String title);
 
     boolean existsByTitle(String title);
+
+    // number of published recipes of a user (calculated, not stored on the user)
+    long countByAuthorId(Long authorId);
 }
