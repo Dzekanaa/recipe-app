@@ -1,6 +1,9 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+
+import { fileUrl } from '../../api';
+import { ProfileService } from '../../../features/profile/profile.service';
 
 @Component({
   selector: 'app-navbar',
@@ -41,9 +44,24 @@ import { AuthService } from '../../services/auth.service';
 
         <div class="navbar-end gap-3">
           @if (auth.isLoggedIn()) {
-            <a routerLink="/profile" routerLinkActive="btn-active" [routerLinkActiveOptions]="{ exact: true }"
-              class="btn btn-ghost btn-sm">
-              {{ auth.getUsername() }}
+            <a
+              routerLink="/profile"
+              routerLinkActive
+              #profileLink="routerLinkActive"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="block h-9 w-9 shrink-0 overflow-hidden rounded-full ring-2 transition hover:ring-primary"
+              [class.ring-primary]="profileLink.isActive"
+              [class.ring-base-300]="!profileLink.isActive"
+              [title]="auth.getUsername()"
+              [attr.aria-label]="'Your profile (' + auth.getUsername() + ')'"
+            >
+              @if (avatarUrl(); as src) {
+                <img [src]="src" alt="" class="h-full w-full object-cover" />
+              } @else {
+                <span class="flex h-full w-full items-center justify-center bg-primary text-sm font-bold text-primary-content">
+                  {{ initial() }}
+                </span>
+              }
             </a>
             <button type="button" class="btn btn-outline btn-primary btn-sm" (click)="signOut()">Sign out</button>
           } @else {
@@ -59,6 +77,18 @@ export class NavbarComponent {
   protected readonly auth = inject(AuthService);
   private readonly router = inject(Router);
 
+  private readonly profiles = inject(ProfileService);
+
+  protected readonly avatarUrl = computed(() => fileUrl(this.profiles.currentProfile()?.profilePictureUrl));
+
+  constructor() {
+    if (this.auth.isLoggedIn()) this.profiles.loadCurrent();
+  }
+
+  protected initial(): string {
+    return this.auth.getUsername()?.charAt(0).toUpperCase() ?? '?';
+  }
+
   protected readonly links = [
     { label: 'Home', path: '/home' },
     { label: 'Favorite Recipes', path: '/recipes' },
@@ -69,6 +99,7 @@ export class NavbarComponent {
 
   protected signOut(): void {
     this.auth.logout();
+    this.profiles.clearCurrent();
     this.router.navigate(['/home']);
   }
 }

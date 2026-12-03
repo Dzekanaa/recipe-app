@@ -1,6 +1,13 @@
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable, catchError, finalize, forkJoin, map, of, switchMap, throwError } from 'rxjs';
 import { apiErrorMessage, fileUrl } from '../../../core/api';
@@ -17,6 +24,15 @@ import { ProfileService } from '../profile.service';
 interface RegionGroup {
   country: string;
   regions: Region[];
+}
+
+export const PASSWORD_MIN_LENGTH = 8;
+
+// group validator: "new password" and "confirm password" must be the same
+function newPasswordsMatch(group: AbstractControl): ValidationErrors | null {
+  const newPassword = group.get('newPassword')?.value;
+  const confirm = group.get('confirmPassword')?.value;
+  return newPassword && confirm && newPassword !== confirm ? { passwordsMismatch: true } : null;
 }
 
 @Component({
@@ -43,6 +59,22 @@ export class EditProfileComponent {
     bio: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(BIO_MAX_LENGTH)] }),
     regionCode: new FormControl('', { nonNullable: true }),
   });
+  // ------------------------------------------------------- change password
+  // UI only for now: there is no backend endpoint yet (see changePassword()).
+  protected readonly passwordMinLength = PASSWORD_MIN_LENGTH;
+  protected readonly passwordForm = new FormGroup(
+    {
+      currentPassword: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+      newPassword: new FormControl('', {
+        nonNullable: true,
+        validators: [Validators.required, Validators.minLength(PASSWORD_MIN_LENGTH)],
+      }),
+      confirmPassword: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    },
+    { validators: newPasswordsMatch },
+  );
+  protected readonly passwordNotice = signal<string | null>(null);
+
   protected readonly bioLength = toSignal(this.form.controls.bio.valueChanges.pipe(map((v) => v.length)), {
     initialValue: 0,
   });
@@ -153,6 +185,35 @@ export class EditProfileComponent {
           this.saveError.set(typeof err === 'string' ? err : apiErrorMessage(err, 'Could not save your profile.'));
         },
       });
+  }
+
+  protected passwordError(field: 'currentPassword' | 'newPassword' | 'confirmPassword'): string | null {
+    const control = this.passwordForm.controls[field];
+    if (!control.touched) return null;
+    if (control.hasError('required')) {
+      return field === 'currentPassword'
+        ? 'Enter your current password.'
+        : field === 'newPassword'
+          ? 'Enter a new password.'
+          : 'Repeat the new password.';
+    }
+    if (control.hasError('minlength')) {
+      return `The password must have at least ${PASSWORD_MIN_LENGTH} characters.`;
+    }
+    if (field === 'confirmPassword' && this.passwordForm.hasError('passwordsMismatch')) {
+      return 'The passwords do not match.';
+    }
+    return null;
+  }
+
+  protected changePassword(): void {
+    this.passwordNotice.set(null);
+    this.passwordForm.markAllAsTouched();
+    if (this.passwordForm.invalid) return;
+
+    // TODO: call PUT /api/users/me/password { currentPassword, newPassword } once the backend has it,
+    // then show a success toast and reset the form.
+    this.passwordNotice.set('Changing the password is not available yet.');
   }
 
   private savePicture(profile: Profile): Observable<Profile> {

@@ -103,5 +103,54 @@
         </button>
       </div>
     </form>
+
+    <!-- change password: a separate form, so it is not saved with "Save changes" -->
+    <form class="mt-6 flex flex-col gap-4 rounded-box border border-base-300 bg-base-100 p-6 shadow-sm"
+      [formGroup]="passwordForm" (ngSubmit)="changePassword()" aria-labelledby="change-password-title">
+      <div>
+        <h2 id="change-password-title" class="text-lg font-bold">Change password</h2>
+        <p class="text-sm text-base-content/60">
+          Use at least {{ passwordMinLength }} characters.
+        </p>
+      </div>
+
+      <!-- hidden username helps password managers know which account this is -->
+      <input type="text" class="hidden" autocomplete="username" [value]="p.username" readonly aria-hidden="true" tabindex="-1" />
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Current password</legend>
+        <input type="password" class="input w-full" formControlName="currentPassword" autocomplete="current-password"
+          [class.input-error]="passwordError('currentPassword')" />
+        @if (passwordError('currentPassword'); as e) {
+          <p class="label text-error">{{ e }}</p>
+        }
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">New password</legend>
+        <input type="password" class="input w-full" formControlName="newPassword" autocomplete="new-password"
+          [class.input-error]="passwordError('newPassword')" />
+        @if (passwordError('newPassword'); as e) {
+          <p class="label text-error">{{ e }}</p>
+        }
+      </fieldset>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Confirm new password</legend>
+        <input type="password" class="input w-full" formControlName="confirmPassword" autocomplete="new-password"
+          [class.input-error]="passwordError('confirmPassword')" />
+        @if (passwordError('confirmPassword'); as e) {
+          <p class="label text-error">{{ e }}</p>
+        }
+      </fieldset>
+
+      @if (passwordNotice(); as n) {
+        <div role="status" class="alert alert-info alert-soft">{{ n }}</div>
+      }
+
+      <div class="flex justify-end">
+        <button type="submit" class="btn btn-outline btn-primary">Change password</button>
+      </div>
+    </form>
   }
 </section>

@@ -1,13 +1,16 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideRouter } from '@angular/router';
+import { ApplicationConfig, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { routes } from './app.routes';
+import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { mockRecipesInterceptor } from './core/mocks/recipes.mock';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
-    provideHttpClient(withInterceptors([mockRecipesInterceptor])),
+    // withComponentInputBinding: route params (e.g. :type, :username) arrive as component inputs
+    provideRouter(routes, withComponentInputBinding()),
+    // authInterceptor adds the JWT; mockRecipesInterceptor fakes recipe responses until the backend has them
+    provideHttpClient(withInterceptors([authInterceptor, mockRecipesInterceptor])),
   ],
 };
