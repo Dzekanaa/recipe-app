@@ -14,16 +14,16 @@ type RecipeView = 'popular' | 'newest';
   selector: 'app-home-page',
   imports: [RecipeCardComponent, DurationPipe],
   template: `
-    <div class="mx-auto w-full max-w-180 px-4 py-10">
+    <div class="mx-auto w-full max-w-180 px-4 pt-20 pb-16">
       <section aria-labelledby="recipes-heading">
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <h1 id="recipes-heading" class="text-3xl font-bold">{{ heading() }}</h1>
+          <h1 id="recipes-heading" class="text-4xl font-bold text-[#562C15]">{{ heading() }}</h1>
 
           <div class="join" role="group" aria-label="Recipe list">
             <button
               type="button"
-              class="btn join-item btn-sm"
-              [class.btn-primary]="view() === 'popular'"
+              class="btn join-item btn-sm border-0 shadow-none"
+              [class]="view() === 'popular' ? activeTab : inactiveTab"
               [attr.aria-pressed]="view() === 'popular'"
               (click)="setView('popular')"
             >
@@ -31,8 +31,8 @@ type RecipeView = 'popular' | 'newest';
             </button>
             <button
               type="button"
-              class="btn join-item btn-sm"
-              [class.btn-primary]="view() === 'newest'"
+              class="btn join-item btn-sm border-0 shadow-none"
+              [class]="view() === 'newest' ? activeTab : inactiveTab"
               [attr.aria-pressed]="view() === 'newest'"
               (click)="setView('newest')"
             >
@@ -42,9 +42,9 @@ type RecipeView = 'popular' | 'newest';
         </div>
 
         @if (loading()) {
-          <div class="mt-4 grid gap-4 sm:grid-cols-2 md:grid-cols-3" aria-busy="true">
+          <div class="mt-6 grid gap-x-4 gap-y-7 sm:grid-cols-2 md:grid-cols-3" aria-busy="true">
             @for (placeholder of placeholders; track placeholder) {
-              <div class="skeleton h-72 rounded-[8px]"></div>
+              <div class="skeleton h-85 rounded-[8px]"></div>
             }
           </div>
         } @else if (error()) {
@@ -55,7 +55,7 @@ type RecipeView = 'popular' | 'newest';
         } @else if (recipes().length === 0) {
           <p class="mt-4">There are no recipes yet.</p>
         } @else {
-          <div class="mt-4 grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+          <div class="mt-6 grid gap-x-4 gap-y-7 sm:grid-cols-2 md:grid-cols-3">
             @for (recipe of visibleRecipes(); track recipe.id) {
               <app-recipe-card
                 [title]="recipe.title"
@@ -69,7 +69,11 @@ type RecipeView = 'popular' | 'newest';
           </div>
 
           @if (hasMore()) {
-            <button type="button" class="btn btn-primary btn-sm mt-4" (click)="showMore()">
+            <button
+              type="button"
+              class="btn mt-8 h-11 rounded-[8px] border-0 bg-[#B23F15] px-6 text-sm font-bold text-white shadow-[0_3px_0_0_rgba(0,0,0,0.25)] hover:bg-[#9A3612]"
+              (click)="showMore()"
+            >
               See more
             </button>
           }
@@ -82,6 +86,8 @@ export class HomePageComponent implements OnInit {
   private readonly recipeService = inject(RecipeService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly activeTab = 'bg-[#B23F15] text-white';
+  protected readonly inactiveTab = 'bg-base-100 text-accent hover:bg-base-300';
   protected readonly placeholders = Array.from({ length: PAGE_SIZE }, (_, i) => i);
   // popular recipes (highest average rating in the last month) are the default view
   protected readonly view = signal<RecipeView>('popular');
