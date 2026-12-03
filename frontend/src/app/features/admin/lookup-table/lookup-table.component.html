@@ -1,0 +1,229 @@
+<div class="flex flex-col gap-4">
+  <!-- toolbar -->
+  <div class="flex flex-wrap items-center gap-3">
+    <label class="input w-full sm:w-72">
+      <svg class="h-4 w-4 opacity-50" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-3.5-3.5" />
+      </svg>
+      <input
+        type="search"
+        [placeholder]="'Search ' + config().plural + '…'"
+        [attr.aria-label]="'Search ' + config().plural"
+        [value]="searchText()"
+        (input)="searchText.set($any($event.target).value)"
+      />
+    </label>
+
+    <select class="select w-auto" aria-label="Rows per page" (change)="setSize(+$any($event.target).value)">
+      @for (s of pageSizes; track s) {
+        <option [value]="s" [selected]="s === size()">{{ s }} per page</option>
+      }
+    </select>
+
+    <button type="button" class="btn btn-primary sm:ml-auto" (click)="openCreate()">
+      + Add {{ config().singular }}
+    </button>
+  </div>
+
+  @if (loadError(); as err) {
+    <div role="alert" class="alert alert-error alert-soft">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-sm" (click)="reload()">Try again</button>
+    </div>
+  }
+
+  <!-- table -->
+  <div class="relative overflow-x-auto rounded-box border border-base-300 bg-base-100">
+    <table class="table">
+      <thead>
+        <tr>
+          <th class="w-20" [attr.aria-sort]="ariaSort('id')">
+            <button type="button" class="inline-flex items-center gap-1" (click)="toggleSort('id')">
+              ID <span aria-hidden="true">{{ sortIcon('id') }}</span>
+            </button>
+          </th>
+          <th [attr.aria-sort]="ariaSort('name')">
+            <button type="button" class="inline-flex items-center gap-1" (click)="toggleSort('name')">
+              Name <span aria-hidden="true">{{ sortIcon('name') }}</span>
+            </button>
+          </th>
+          <th>Used by</th>
+          <th class="w-40 text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of result()?.content ?? []; track item.id) {
+          <tr class="hover:bg-base-200">
+            <td class="text-base-content/60">{{ item.id }}</td>
+            <td class="font-medium">{{ item.name }}</td>
+            <td>
+              @if (item.usedBy) {
+                <span class="badge badge-soft badge-warning">{{ item.usedBy }}</span>
+              } @else {
+                <span class="text-base-content/50">Not used</span>
+              }
+            </td>
+            <td>
+              <div class="flex justify-end gap-1">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="openEdit(item)">Edit</button>
+                <button type="button" class="btn btn-ghost btn-sm text-error" (click)="openDelete(item)">
+                  Delete
+                </button>
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          @if (!loading() && !loadError()) {
+            <tr>
+              <td colspan="4" class="py-10 text-center text-base-content/60">
+                @if (searchText().trim()) {
+                  No {{ config().plural }} match "{{ searchText().trim() }}".
+                } @else {
+                  No {{ config().plural }} yet.
+                }
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    @if (loading()) {
+      <div class="absolute inset-0 flex min-h-24 items-center justify-center bg-base-100/60">
+        <span class="loading loading-spinner loading-md" aria-label="Loading"></span>
+      </div>
+    }
+  </div>
+
+  <!-- pagination -->
+  @if (result(); as r) {
+    @if (r.totalElements > 0) {
+      <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span class="text-base-content/70">
+          Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ r.totalElements }}
+        </span>
+        @if (r.totalPages > 1) {
+          <div class="join">
+            <button type="button" class="join-item btn btn-sm" aria-label="Previous page"
+              [disabled]="r.page === 0" (click)="goTo(r.page - 1)">«</button>
+            @for (p of pageNumbers(); track p) {
+              <button type="button" class="join-item btn btn-sm" [class.btn-active]="p === r.page"
+                [attr.aria-current]="p === r.page ? 'page' : null" (click)="goTo(p)">{{ p + 1 }}</button>
+            }
+            <button type="button" class="join-item btn btn-sm" aria-label="Next page"
+              [disabled]="r.page >= r.totalPages - 1" (click)="goTo(r.page + 1)">»</button>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+<!-- add / edit form -->
+@if (formDialog(); as d) {
+  <div class="modal modal-open" role="dialog" aria-modal="true" aria-labelledby="lookup-form-title">
+    <form class="modal-box" [formGroup]="form" (ngSubmit)="submitForm()">
+      <h3 id="lookup-form-title" class="text-lg font-bold">
+        {{ d.item ? 'Edit' : 'Add' }} {{ config().singular }}
+      </h3>
+
+      <fieldset class="fieldset mt-2">
+        <legend class="fieldset-legend">Name</legend>
+        <input class="input w-full" formControlName="name" maxlength="100" autocomplete="off"
+          [class.input-error]="nameError()" />
+        @if (nameError(); as e) {
+          <p class="label text-error">{{ e }}</p>
+        }
+      </fieldset>
+
+      @if (dialogError(); as e) {
+        <div role="alert" class="alert alert-error alert-soft mt-3">{{ e }}</div>
+      }
+
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="closeDialog()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          {{ d.item ? 'Save' : 'Add' }}
+        </button>
+      </div>
+    </form>
+    <div class="modal-backdrop" (click)="closeDialog()"></div>
+  </div>
+}
+
+<!-- confirm edit -->
+@if (editConfirm(); as d) {
+  <div class="modal modal-open" role="alertdialog" aria-modal="true" aria-labelledby="confirm-edit-title">
+    <div class="modal-box">
+      <h3 id="confirm-edit-title" class="text-lg font-bold">Save changes?</h3>
+      <p class="py-3">
+        Rename <strong>{{ d.item.name }}</strong> to <strong>{{ d.newName }}</strong>?
+      </p>
+      @if (d.item.usedBy) {
+        <p class="text-sm text-base-content/70">
+          It is used by {{ d.item.usedBy }}. They will show the new name.
+        </p>
+      }
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="backToForm()">Back</button>
+        <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="confirmEdit()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          Yes, save
+        </button>
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="closeDialog()"></div>
+  </div>
+}
+
+<!-- confirm delete -->
+@if (deleteConfirm(); as d) {
+  <div class="modal modal-open" role="alertdialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+    <div class="modal-box">
+      @if (d.item.inUseReason) {
+        <h3 id="confirm-delete-title" class="text-lg font-bold">Can't delete this {{ config().singular }}</h3>
+        <div role="alert" class="alert alert-warning alert-soft mt-3">{{ d.item.inUseReason }}</div>
+        <div class="modal-action">
+          <button type="button" class="btn" (click)="closeDialog()">OK</button>
+        </div>
+      } @else {
+        <h3 id="confirm-delete-title" class="text-lg font-bold">Delete {{ config().singular }}?</h3>
+        <p class="py-3">
+          Are you sure you want to delete <strong>{{ d.item.name }}</strong>? This cannot be undone.
+        </p>
+        @if (dialogError(); as e) {
+          <div role="alert" class="alert alert-error alert-soft">{{ e }}</div>
+        }
+        <div class="modal-action">
+          <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="closeDialog()">
+            {{ dialogError() ? 'Close' : 'Cancel' }}
+          </button>
+          @if (!dialogError()) {
+            <button type="button" class="btn btn-error" [disabled]="saving()" (click)="confirmDelete()">
+              @if (saving()) {
+                <span class="loading loading-spinner loading-sm"></span>
+              }
+              Delete
+            </button>
+          }
+        </div>
+      }
+    </div>
+    <div class="modal-backdrop" (click)="closeDialog()"></div>
+  </div>
+}
+
+@if (notice(); as n) {
+  <div class="toast toast-end z-50" role="status">
+    <div class="alert" [class.alert-success]="n.type === 'success'" [class.alert-error]="n.type === 'error'">
+      <span>{{ n.text }}</span>
+    </div>
+  </div>
+}

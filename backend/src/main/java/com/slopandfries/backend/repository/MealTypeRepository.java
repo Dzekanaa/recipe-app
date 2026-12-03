@@ -1,12 +1,11 @@
 package com.slopandfries.backend.repository;
 
 import com.slopandfries.backend.model.MealType;
-import java.util.Optional;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface MealTypeRepository extends JpaRepository<MealType, Long> {
+public interface MealTypeRepository extends LookupRepository<MealType> {
 
-    Optional<MealType> findByName(String name);
-
-    boolean existsByName(String name);
+    @Query("select count(r) from Recipe r where r.mealType.id = :id")
+    long countRecipesUsing(@Param("id") Long id);
 }

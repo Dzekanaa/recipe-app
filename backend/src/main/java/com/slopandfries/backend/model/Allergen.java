@@ -1,25 +1,15 @@
 package com.slopandfries.backend.model;
 
-import jakarta.persistence.*;
-import lombok.Getter;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Entity
 @Table(name = "allergens")
-@Getter
-@Setter
 @NoArgsConstructor
-public class Allergen {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(nullable = false, unique = true)
-    private String name;
+public class Allergen extends LookupEntity {
 
     public Allergen(String name) {
-        this.name = name;
+        super(name);
     }
 }

@@ -1,12 +1,11 @@
 package com.slopandfries.backend.repository;
 
 import com.slopandfries.backend.model.CourseType;
-import java.util.Optional;
-import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
-public interface CourseTypeRepository extends JpaRepository<CourseType, Long> {
+public interface CourseTypeRepository extends LookupRepository<CourseType> {
 
-    Optional<CourseType> findByName(String name);
-
-    boolean existsByName(String name);
+    @Query("select count(r) from Recipe r where r.courseType.id = :id")
+    long countRecipesUsing(@Param("id") Long id);
 }

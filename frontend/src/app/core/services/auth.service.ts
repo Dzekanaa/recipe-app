@@ -12,6 +12,10 @@ export class AuthService {
     return !!this.getToken();
   }
 
+  logout(): void {
+    localStorage.removeItem(this.TOKEN_KEY);
+  }
+
   // reads the "role" claim from the JWT payload (agree on the claim name with the backend)
   getRole(): string | null {
     const token = this.getToken();
