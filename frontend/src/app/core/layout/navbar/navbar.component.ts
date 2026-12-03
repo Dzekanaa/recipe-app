@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 
 @Component({
@@ -40,8 +40,16 @@ import { AuthService } from '../../services/auth.service';
         </div>
 
         <div class="navbar-end gap-3">
-          <a routerLink="/auth/login" class="btn btn-outline btn-primary btn-sm">Sign in</a>
-          <a routerLink="/auth/register" class="btn btn-primary btn-sm">Register</a>
+          @if (auth.isLoggedIn()) {
+            <a routerLink="/profile" routerLinkActive="btn-active" [routerLinkActiveOptions]="{ exact: true }"
+              class="btn btn-ghost btn-sm">
+              {{ auth.getUsername() }}
+            </a>
+            <button type="button" class="btn btn-outline btn-primary btn-sm" (click)="signOut()">Sign out</button>
+          } @else {
+            <a routerLink="/auth/login" class="btn btn-outline btn-primary btn-sm">Sign in</a>
+            <a routerLink="/auth/register" class="btn btn-primary btn-sm">Register</a>
+          }
         </div>
       </nav>
     </header>
@@ -49,6 +57,7 @@ import { AuthService } from '../../services/auth.service';
 })
 export class NavbarComponent {
   protected readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   protected readonly links = [
     { label: 'Home', path: '/home' },
@@ -57,4 +66,9 @@ export class NavbarComponent {
     { label: 'Shopping lists', path: '/shopping-lists' },
     { label: 'Help', path: '/help' },
   ];
+
+  protected signOut(): void {
+    this.auth.logout();
+    this.router.navigate(['/home']);
+  }
 }
