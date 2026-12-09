@@ -21,6 +21,11 @@ export class AuthService {
     return !!payload && (!payload.exp || payload.exp * 1000 > Date.now());
   }
 
+  // stores the JWT, i.e. signs the user in (used after the account is activated)
+  saveToken(token: string): void {
+    localStorage.setItem(this.TOKEN_KEY, token);
+  }
+
   logout(): void {
     localStorage.removeItem(this.TOKEN_KEY);
   }

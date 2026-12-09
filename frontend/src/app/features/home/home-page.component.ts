@@ -3,6 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
 import { RecipeService } from '../../core/services/recipe.service';
 import { RecipeCardComponent } from '../../shared/components/recipe-card/recipe-card.component';
+import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
 import { RecipeSummary } from '../../shared/models/recipe-summary.model';
 import { DurationPipe } from '../../shared/pipes/duration.pipe';
 
@@ -12,7 +13,7 @@ type RecipeView = 'popular' | 'newest';
 
 @Component({
   selector: 'app-home-page',
-  imports: [RecipeCardComponent, DurationPipe],
+  imports: [RecipeCardComponent, DurationPipe, ToastContainerComponent],
   template: `
     <div class="mx-auto w-full max-w-180 px-4 pt-20 pb-16">
       <section aria-labelledby="recipes-heading">
@@ -80,6 +81,8 @@ type RecipeView = 'popular' | 'newest';
         }
       </section>
     </div>
+
+    <app-toast-container />
   `,
 })
 export class HomePageComponent implements OnInit {

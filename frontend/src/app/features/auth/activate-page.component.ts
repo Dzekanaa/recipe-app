@@ -1,12 +1,15 @@
 import { Component, OnInit, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api';
+import { AuthService } from '../../core/services/auth.service';
 import { RegistrationService } from '../../core/services/registration.service';
+import { ToastService } from '../../core/services/toast.service';
 import { AuthShellComponent } from './auth-shell.component';
 
-type ActivationState = 'loading' | 'success' | 'error';
+type ActivationState = 'loading' | 'error';
 
 // Opened from the link in the activation e-mail: /auth/activate?token=...
+// On success the user is signed in and sent to Home.
 @Component({
   selector: 'app-activate-page',
   imports: [RouterLink, AuthShellComponent],
@@ -17,11 +20,6 @@ type ActivationState = 'loading' | 'success' | 'error';
           @case ('loading') {
             <h1 class="text-2xl font-bold text-black">Activating your account</h1>
             <span class="loading loading-spinner mx-auto mt-6 text-primary" role="status"></span>
-          }
-          @case ('success') {
-            <h1 class="text-2xl font-bold text-black">Account activated</h1>
-            <p class="mt-2 text-sm text-black" role="status">Your account is now active.</p>
-            <a routerLink="/auth/login" class="btn btn-primary mt-6 w-full rounded-lg">Sign in</a>
           }
           @case ('error') {
             <h1 class="text-2xl font-bold text-black">Activation failed</h1>
@@ -45,6 +43,9 @@ type ActivationState = 'loading' | 'success' | 'error';
 })
 export class ActivatePageComponent implements OnInit {
   private readonly registration = inject(RegistrationService);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly toasts = inject(ToastService);
 
   // the "token" query parameter (bound to the input by withComponentInputBinding)
   readonly token = input<string>();
@@ -60,7 +61,12 @@ export class ActivatePageComponent implements OnInit {
     }
 
     this.registration.activate(token).subscribe({
-      next: () => this.state.set('success'),
+      next: (response) => {
+        this.auth.saveToken(response.token);
+        this.toasts.success('Your account is activated. Welcome!');
+        // replaceUrl: the Back button must not open the (already used) activation link again
+        void this.router.navigate(['/home'], { replaceUrl: true });
+      },
       error: (err: unknown) =>
         this.fail(apiErrorMessage(err, 'Activation failed. Please try again.')),
     });
