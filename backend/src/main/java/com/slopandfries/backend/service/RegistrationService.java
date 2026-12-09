@@ -39,6 +39,17 @@ public class RegistrationService {
         return users.save(user);
     }
 
+    // used by the register form to warn about a taken username while the user is still typing
+    @Transactional(readOnly = true)
+    public boolean isUsernameAvailable(String username) {
+        return !users.existsByUsernameIgnoreCase(username.trim());
+    }
+
+    @Transactional(readOnly = true)
+    public boolean isEmailAvailable(String email) {
+        return !users.existsByEmailIgnoreCase(normalizeEmail(email));
+    }
+
     // e-mails are stored in lower case so "Ana@x.com" and "ana@x.com" are the same account
     static String normalizeEmail(String email) {
         return email.trim().toLowerCase(Locale.ROOT);

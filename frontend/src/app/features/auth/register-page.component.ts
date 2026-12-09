@@ -11,6 +11,7 @@ import {
   passwordCriteria,
 } from '../../shared/validators/password-criteria.validator';
 import { passwordsMatch } from '../../shared/validators/passwords-match.validator';
+import { uniqueValue } from '../../shared/validators/unique-value.validator';
 import {
   USERNAME_RULES_MESSAGE,
   usernameFormat,
@@ -48,7 +49,11 @@ import { AuthShellComponent } from './auth-shell.component';
             placeholder="zoki123"
             class="input h-11 w-full rounded-lg border-[#E8D8C8] bg-transparent text-sm placeholder:text-base-content/30"
           />
-          @if (form.controls.username.touched && form.controls.username.invalid) {
+          @if (form.controls.username.pending) {
+            <p class="ml-1 text-xs text-base-content/60" role="status">Checking username…</p>
+          } @else if (form.controls.username.hasError('usernameTaken')) {
+            <p class="ml-1 text-xs text-error">This username is already taken.</p>
+          } @else if (form.controls.username.touched && form.controls.username.invalid) {
             <p class="ml-1 text-xs text-error">
               {{
                 form.controls.username.hasError('required')
@@ -69,7 +74,11 @@ import { AuthShellComponent } from './auth-shell.component';
             placeholder="zoki@example.com"
             class="input h-11 w-full rounded-lg border-[#E8D8C8] bg-transparent text-sm placeholder:text-base-content/30"
           />
-          @if (form.controls.email.touched && form.controls.email.invalid) {
+          @if (form.controls.email.pending) {
+            <p class="ml-1 text-xs text-base-content/60" role="status">Checking email…</p>
+          } @else if (form.controls.email.hasError('emailTaken')) {
+            <p class="ml-1 text-xs text-error">An account with this e-mail is already registered.</p>
+          } @else if (form.controls.email.touched && form.controls.email.invalid) {
             <p class="ml-1 text-xs text-error">
               {{
                 form.controls.email.hasError('required')
@@ -130,7 +139,11 @@ import { AuthShellComponent } from './auth-shell.component';
           </div>
         }
 
-        <button type="submit" class="btn btn-primary mt-6 w-full rounded-lg" [disabled]="loading()">
+        <button
+          type="submit"
+          class="btn btn-primary mt-6 w-full rounded-lg"
+          [disabled]="loading() || form.pending"
+        >
           Register
         </button>
 
@@ -159,8 +172,16 @@ export class RegisterPageComponent {
 
   protected readonly form = this.fb.nonNullable.group(
     {
-      username: ['', [notBlank, usernameFormat]],
-      email: ['', [Validators.required, Validators.maxLength(254), emailFormat]],
+      username: [
+        '',
+        [notBlank, usernameFormat],
+        [uniqueValue((value) => this.registration.isUsernameAvailable(value), 'usernameTaken')],
+      ],
+      email: [
+        '',
+        [Validators.required, Validators.maxLength(254), emailFormat],
+        [uniqueValue((value) => this.registration.isEmailAvailable(value), 'emailTaken')],
+      ],
       password: ['', [Validators.required, passwordCriteria]],
       confirmPassword: ['', Validators.required],
     },
@@ -175,7 +196,8 @@ export class RegisterPageComponent {
   }
 
   protected submit(): void {
-    if (this.loading()) return;
+    // wait for the uniqueness checks that are still running
+    if (this.loading() || this.form.pending) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;

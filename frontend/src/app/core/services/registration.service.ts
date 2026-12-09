@@ -1,8 +1,12 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { API_URL } from '../api';
-import { RegisterRequest, RegisterResponse } from '../models/register.model';
+import {
+  AvailabilityResponse,
+  RegisterRequest,
+  RegisterResponse,
+} from '../models/register.model';
 
 // Registration endpoints under /api/auth (no token needed).
 @Injectable({ providedIn: 'root' })
@@ -12,5 +16,23 @@ export class RegistrationService {
 
   register(request: RegisterRequest): Observable<RegisterResponse> {
     return this.http.post<RegisterResponse>(`${this.url}/register`, request);
+  }
+
+  // true when no account uses this username (case-insensitive)
+  isUsernameAvailable(username: string): Observable<boolean> {
+    return this.http
+      .get<AvailabilityResponse>(`${this.url}/username-available`, {
+        params: new HttpParams().set('username', username),
+      })
+      .pipe(map((r) => r.available));
+  }
+
+  // true when no account uses this e-mail address
+  isEmailAvailable(email: string): Observable<boolean> {
+    return this.http
+      .get<AvailabilityResponse>(`${this.url}/email-available`, {
+        params: new HttpParams().set('email', email),
+      })
+      .pipe(map((r) => r.available));
   }
 }
