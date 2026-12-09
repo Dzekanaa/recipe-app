@@ -13,6 +13,8 @@ import { Observable, catchError, finalize, forkJoin, map, of, switchMap, throwEr
 import { apiErrorMessage, fileUrl } from '../../../core/api';
 import {
   BIO_MAX_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
   PICTURE_MAX_BYTES,
   PICTURE_TYPES,
   Profile,
@@ -25,8 +27,6 @@ interface RegionGroup {
   country: string;
   regions: Region[];
 }
-
-export const PASSWORD_MIN_LENGTH = 8;
 
 // group validator: "new password" and "confirm password" must be the same
 function newPasswordsMatch(group: AbstractControl): ValidationErrors | null {
@@ -59,21 +59,28 @@ export class EditProfileComponent {
     bio: new FormControl('', { nonNullable: true, validators: [Validators.maxLength(BIO_MAX_LENGTH)] }),
     regionCode: new FormControl('', { nonNullable: true }),
   });
+
   // ------------------------------------------------------- change password
-  // UI only for now: there is no backend endpoint yet (see changePassword()).
+  // separate form and request: PUT /api/users/me/password
   protected readonly passwordMinLength = PASSWORD_MIN_LENGTH;
   protected readonly passwordForm = new FormGroup(
     {
       currentPassword: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
       newPassword: new FormControl('', {
         nonNullable: true,
-        validators: [Validators.required, Validators.minLength(PASSWORD_MIN_LENGTH)],
+        validators: [
+          Validators.required,
+          Validators.minLength(PASSWORD_MIN_LENGTH),
+          Validators.maxLength(PASSWORD_MAX_LENGTH),
+        ],
       }),
       confirmPassword: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     },
     { validators: newPasswordsMatch },
   );
-  protected readonly passwordNotice = signal<string | null>(null);
+  protected readonly changingPassword = signal(false);
+  protected readonly passwordSaveError = signal<string | null>(null);
+  protected readonly passwordChanged = signal(false);
 
   protected readonly bioLength = toSignal(this.form.controls.bio.valueChanges.pipe(map((v) => v.length)), {
     initialValue: 0,
@@ -200,6 +207,9 @@ export class EditProfileComponent {
     if (control.hasError('minlength')) {
       return `The password must have at least ${PASSWORD_MIN_LENGTH} characters.`;
     }
+    if (control.hasError('maxlength')) {
+      return `The password can have at most ${PASSWORD_MAX_LENGTH} characters.`;
+    }
     if (field === 'confirmPassword' && this.passwordForm.hasError('passwordsMismatch')) {
       return 'The passwords do not match.';
     }
@@ -207,13 +217,28 @@ export class EditProfileComponent {
   }
 
   protected changePassword(): void {
-    this.passwordNotice.set(null);
+    if (this.changingPassword()) return;
+    this.passwordSaveError.set(null);
+    this.passwordChanged.set(false);
     this.passwordForm.markAllAsTouched();
     if (this.passwordForm.invalid) return;
 
-    // TODO: call PUT /api/users/me/password { currentPassword, newPassword } once the backend has it,
-    // then show a success toast and reset the form.
-    this.passwordNotice.set('Changing the password is not available yet.');
+    const { currentPassword, newPassword } = this.passwordForm.getRawValue();
+    this.changingPassword.set(true);
+
+    this.api
+      .changePassword({ currentPassword, newPassword })
+      .pipe(finalize(() => this.changingPassword.set(false)))
+      .subscribe({
+        next: () => {
+          this.passwordForm.reset(); // empties the fields and clears "touched"
+          this.passwordChanged.set(true);
+          this.toasts.success('Password changed.');
+        },
+        error: (err) => {
+          this.passwordSaveError.set(apiErrorMessage(err, 'Could not change the password.'));
+        },
+      });
   }
 
   private savePicture(profile: Profile): Observable<Profile> {

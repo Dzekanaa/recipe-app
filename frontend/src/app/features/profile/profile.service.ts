@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, shareReplay, tap } from 'rxjs';
 import { API_URL } from '../../core/api';
-import { Profile, Region, UpdateProfileRequest } from '../../core/models/profile.model';
+import {
+  ChangePasswordRequest,
+  Profile,
+  Region,
+  UpdateProfileRequest,
+} from '../../core/models/profile.model';
 
 @Injectable({ providedIn: 'root' })
 export class ProfileService {
@@ -34,6 +39,11 @@ export class ProfileService {
 
   update(request: UpdateProfileRequest): Observable<Profile> {
     return this.http.put<Profile>(`${this.url}/me`, request).pipe(tap((p) => this.me.set(p)));
+  }
+
+  // 204 No Content on success; 400 with { message } if the current password is wrong
+  changePassword(request: ChangePasswordRequest): Observable<void> {
+    return this.http.put<void>(`${this.url}/me/password`, request);
   }
 
   uploadPicture(file: File): Observable<Profile> {

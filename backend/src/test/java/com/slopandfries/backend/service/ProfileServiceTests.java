@@ -2,9 +2,12 @@ package com.slopandfries.backend.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.slopandfries.backend.dto.ChangePasswordRequest;
 import com.slopandfries.backend.dto.ProfileDto;
 import com.slopandfries.backend.dto.UpdateProfileRequest;
 import com.slopandfries.backend.model.Role;
@@ -19,6 +22,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
@@ -30,6 +34,8 @@ class ProfileServiceTests {
     private RecipeRepository recipes;
     @Mock
     private ProfilePictureStorage pictures;
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @InjectMocks
     private ProfileService service;
@@ -106,6 +112,47 @@ class ProfileServiceTests {
         assertThat(user.getProfilePicture()).isEqualTo("new.png");
         assertThat(profile.profilePictureUrl()).isEqualTo("/api/files/profile-pictures/new.png");
         verify(pictures).delete("old.jpg");
+    }
+
+    // ---------------------------------------------------------- change password
+
+    @Test
+    void changePasswordStoresEncodedNewPassword() {
+        User user = user("ana", true);
+        user.setPassword("old-hash");
+        when(users.findByUsername("ana")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("oldPass1", "old-hash")).thenReturn(true);
+        when(passwordEncoder.matches("newPass12", "old-hash")).thenReturn(false);
+        when(passwordEncoder.encode("newPass12")).thenReturn("new-hash");
+
+        service.changePassword("ana", new ChangePasswordRequest("oldPass1", "newPass12"));
+
+        assertThat(user.getPassword()).isEqualTo("new-hash");
+    }
+
+    @Test
+    void changePasswordRejectsWrongCurrentPassword() {
+        User user = user("ana", true);
+        user.setPassword("old-hash");
+        when(users.findByUsername("ana")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("wrong", "old-hash")).thenReturn(false);
+
+        assertStatus(() -> service.changePassword("ana", new ChangePasswordRequest("wrong", "newPass12")),
+                HttpStatus.BAD_REQUEST);
+        assertThat(user.getPassword()).isEqualTo("old-hash");
+        verify(passwordEncoder, never()).encode(anyString());
+    }
+
+    @Test
+    void changePasswordRejectsSamePassword() {
+        User user = user("ana", true);
+        user.setPassword("old-hash");
+        when(users.findByUsername("ana")).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches("oldPass1", "old-hash")).thenReturn(true);
+
+        assertStatus(() -> service.changePassword("ana", new ChangePasswordRequest("oldPass1", "oldPass1")),
+                HttpStatus.BAD_REQUEST);
+        verify(passwordEncoder, never()).encode(anyString());
     }
 
     private static void assertStatus(Runnable call, HttpStatus status) {

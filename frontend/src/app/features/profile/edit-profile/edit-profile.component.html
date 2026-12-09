@@ -144,12 +144,19 @@
         }
       </fieldset>
 
-      @if (passwordNotice(); as n) {
-        <div role="status" class="alert alert-info alert-soft">{{ n }}</div>
+      @if (passwordSaveError(); as e) {
+        <div role="alert" class="alert alert-error alert-soft">{{ e }}</div>
+      } @else if (passwordChanged()) {
+        <div role="status" class="alert alert-success alert-soft">Your password has been changed.</div>
       }
 
       <div class="flex justify-end">
-        <button type="submit" class="btn btn-outline btn-primary">Change password</button>
+        <button type="submit" class="btn btn-outline btn-primary" [disabled]="changingPassword()">
+          @if (changingPassword()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          Change password
+        </button>
       </div>
     </form>
   }
