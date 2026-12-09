@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { API_URL } from '../api';
 import { LoginRequest, LoginResponse } from '../models/auth.model';
 import { Role } from '../models/user.model';
@@ -17,7 +17,10 @@ export class AuthService {
   private readonly TOKEN_KEY = 'token';
 
   login(request: LoginRequest): Observable<LoginResponse> {
-    return this.http.post<LoginResponse>(`${API_URL}/auth/login`, request);
+    return this.http.post<LoginResponse>(`${API_URL}/auth/login`, request).pipe(
+      // the session is the JWT in localStorage; the interceptor and guards read it from there
+      tap((response) => localStorage.setItem(this.TOKEN_KEY, response.token)),
+    );
   }
 
   getToken(): string | null {
