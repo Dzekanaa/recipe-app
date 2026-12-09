@@ -16,6 +16,13 @@ export const ADMIN_ROUTES: Routes = [
         loadComponent: () => import('./users/admin-users.component').then((m) => m.AdminUsersComponent),
       },
       {
+        path: 'category-requests',
+        loadComponent: () =>
+          import('./category-requests/admin-category-requests.component').then(
+            (m) => m.AdminCategoryRequestsComponent,
+          ),
+      },
+      {
         path: ':type',
         canMatch: [knownLookupType],
         loadComponent: () =>

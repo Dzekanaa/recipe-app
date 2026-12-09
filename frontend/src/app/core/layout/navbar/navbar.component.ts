@@ -1,6 +1,9 @@
 import { Component, computed, inject } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
+import { NotificationService } from '../../services/notification.service';
 
 import { fileUrl } from '../../api';
 import { ProfileService } from '../../../features/profile/profile.service';
@@ -45,6 +48,22 @@ import { ProfileService } from '../../../features/profile/profile.service';
         <div class="navbar-end gap-3">
           @if (auth.isLoggedIn()) {
             <a
+              routerLink="/notifications"
+              routerLinkActive="text-primary"
+              class="btn btn-ghost btn-circle btn-sm indicator"
+              [attr.aria-label]="notificationsLabel()"
+              [title]="notificationsLabel()"
+            >
+              @if (unread() > 0) {
+                <span class="indicator-item badge badge-primary badge-xs">{{ unread() > 99 ? '99+' : unread() }}</span>
+              }
+              <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+                <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+              </svg>
+            </a>
+            <a
               routerLink="/profile"
               routerLinkActive
               #profileLink="routerLinkActive"
@@ -78,11 +97,28 @@ export class NavbarComponent {
   private readonly router = inject(Router);
 
   private readonly profiles = inject(ProfileService);
+  private readonly notifications = inject(NotificationService);
 
   protected readonly avatarUrl = computed(() => fileUrl(this.profiles.currentProfile()?.profilePictureUrl));
+  protected readonly unread = this.notifications.unreadCount;
+  protected readonly notificationsLabel = computed(() =>
+    this.unread() > 0 ? `Notifications (${this.unread()} unread)` : 'Notifications',
+  );
 
   constructor() {
-    if (this.auth.isLoggedIn()) this.profiles.loadCurrent();
+    if (this.auth.isLoggedIn()) {
+      this.profiles.loadCurrent();
+      this.notifications.refreshUnread();
+    }
+    // keep the badge fresh: check again after every page change
+    this.router.events
+      .pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        if (this.auth.isLoggedIn()) this.notifications.refreshUnread();
+      });
   }
 
   protected initial(): string {
@@ -100,6 +136,7 @@ export class NavbarComponent {
   protected signOut(): void {
     this.auth.logout();
     this.profiles.clearCurrent();
+    this.notifications.clear();
     this.router.navigate(['/home']);
   }
 }

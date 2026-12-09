@@ -32,6 +32,8 @@ public class IngredientCategoryService extends LookupService<IngredientCategory>
 
     @Override
     protected List<Usage> usages(Long id) {
-        return List.of(new Usage(repo.countIngredientsUsing(id), "ingredient", "ingredients"));
+        return List.of(
+                new Usage(repo.countIngredientsUsing(id), "ingredient", "ingredients"),
+                new Usage(repo.countRequestsProposing(id), "category request", "category requests"));
     }
 }

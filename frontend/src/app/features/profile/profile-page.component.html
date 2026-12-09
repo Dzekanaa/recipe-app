@@ -84,6 +84,8 @@
 
         <!-- bio -->
         <div class="mt-6">
+          <hr class="my-5 border-base-300" />
+          
           <h2 class="mb-2 text-sm font-semibold uppercase tracking-wide text-base-content/60">About</h2>
           @if (p.bio) {
             <p class="whitespace-pre-line leading-relaxed">{{ p.bio }}</p>
@@ -96,6 +98,13 @@
             <p class="text-base-content/60">{{ p.username }} hasn't written a biography yet.</p>
           }
         </div>
+
+        @if (isOwn()) {
+          <hr class="my-5 border-base-300" />
+          <p>
+            <a routerLink="/profile/request-category" class="link link-primary text-sm">Request new ingredient category</a>
+          </p>
+        }
       </div>
     </article>
   }
