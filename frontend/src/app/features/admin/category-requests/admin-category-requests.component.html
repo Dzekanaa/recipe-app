@@ -1,0 +1,191 @@
+<div class="flex flex-col gap-4">
+  <!-- toolbar -->
+  <div class="flex flex-wrap items-center gap-3">
+    <select class="select w-auto" aria-label="Show requests" (change)="setStatus($any($event.target).value)">
+      @for (f of filters; track f.value) {
+        <option [value]="f.value" [selected]="f.value === status()">{{ f.label }}</option>
+      }
+    </select>
+  </div>
+
+  @if (loadError(); as err) {
+    <div role="alert" class="alert alert-error alert-soft">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-sm" (click)="reload()">Try again</button>
+    </div>
+  }
+
+  <!-- table -->
+  <div class="relative overflow-x-auto rounded-box border border-base-300 bg-base-100">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>User</th>
+          <th>Ingredient</th>
+          <th>Requested category</th>
+          <th>Explanation</th>
+          <th>Status</th>
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of result()?.content ?? []; track item.id) {
+          <tr class="hover:bg-base-200">
+            <td class="whitespace-nowrap text-base-content/70">{{ item.createdAt | date: 'd MMM y, HH:mm' }}</td>
+            <td class="font-medium">{{ item.authorUsername }}</td>
+            <td>
+              <div class="font-medium">{{ item.ingredientName }}</div>
+              <div class="text-xs text-base-content/60">in {{ item.currentCategoryName }}</div>
+            </td>
+            <td class="font-medium">{{ item.suggestedCategoryName }}</td>
+            <td class="max-w-xs">
+              @if (item.explanation) {
+                <p class="line-clamp-2 text-sm" [title]="item.explanation">{{ item.explanation }}</p>
+              } @else {
+                <span class="text-base-content/50">—</span>
+              }
+            </td>
+            <td>
+              <span class="badge badge-soft whitespace-nowrap" [class]="badgeClass(item.status)">
+                {{ statusLabels[item.status] }}
+              </span>
+              @if (item.proposedCategoryName) {
+                <div class="mt-1 text-xs text-base-content/60">→ {{ item.proposedCategoryName }}</div>
+              }
+            </td>
+            <td>
+              @if (item.status === 'PENDING') {
+                <div class="flex justify-end gap-1">
+                  <button type="button" class="btn btn-sm btn-success btn-outline" (click)="openAccept(item)">
+                    Accept
+                  </button>
+                  <button type="button" class="btn btn-sm btn-ghost text-error" (click)="openReject(item)">
+                    Reject
+                  </button>
+                </div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          @if (!loading() && !loadError()) {
+            <tr>
+              <td colspan="7" class="py-10 text-center text-base-content/60">
+                {{ status() === 'PENDING' ? 'No pending requests.' : 'No requests.' }}
+              </td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    @if (loading()) {
+      <div class="absolute inset-0 flex min-h-24 items-center justify-center bg-base-100/60">
+        <span class="loading loading-spinner loading-md" aria-label="Loading"></span>
+      </div>
+    }
+  </div>
+
+  <!-- pagination -->
+  @if (result(); as r) {
+    @if (r.totalElements > 0) {
+      <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span class="text-base-content/70">Showing {{ rangeStart() }}–{{ rangeEnd() }} of {{ r.totalElements }}</span>
+        @if (r.totalPages > 1) {
+          <div class="join">
+            <button type="button" class="join-item btn btn-sm" aria-label="Previous page"
+              [disabled]="r.page === 0" (click)="goTo(r.page - 1)">«</button>
+            <span class="join-item btn btn-sm pointer-events-none">Page {{ r.page + 1 }} of {{ r.totalPages }}</span>
+            <button type="button" class="join-item btn btn-sm" aria-label="Next page"
+              [disabled]="r.page >= r.totalPages - 1" (click)="goTo(r.page + 1)">»</button>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>
+
+<!-- accept -->
+@if (acceptDialog(); as d) {
+  <div class="modal modal-open" role="alertdialog" aria-modal="true" aria-labelledby="accept-title">
+    <div class="modal-box">
+      <h3 id="accept-title" class="text-lg font-bold">Accept the request?</h3>
+      <p class="py-3">
+        The category <strong>{{ d.item.suggestedCategoryName }}</strong> will be created (or reused if it already
+        exists), and <strong>{{ d.item.ingredientName }}</strong> will be moved to it from
+        <strong>{{ d.item.currentCategoryName }}</strong>.
+      </p>
+      <p class="text-sm text-base-content/70">{{ d.item.authorUsername }} will get a notification.</p>
+      @if (dialogError(); as e) {
+        <div role="alert" class="alert alert-error alert-soft mt-3">{{ e }}</div>
+      }
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="closeDialog()">
+          {{ dialogError() ? 'Close' : 'Cancel' }}
+        </button>
+        @if (!dialogError()) {
+          <button type="button" class="btn btn-success" [disabled]="saving()" (click)="confirmAccept()">
+            @if (saving()) {
+              <span class="loading loading-spinner loading-sm"></span>
+            }
+            Accept
+          </button>
+        }
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="closeDialog()"></div>
+  </div>
+}
+
+<!-- reject -->
+@if (rejectDialog(); as d) {
+  <div class="modal modal-open" role="alertdialog" aria-modal="true" aria-labelledby="reject-title">
+    <div class="modal-box">
+      <h3 id="reject-title" class="text-lg font-bold">Reject the request?</h3>
+      <p class="py-3">
+        {{ d.item.authorUsername }} asked for the new category <strong>{{ d.item.suggestedCategoryName }}</strong>
+        for <strong>{{ d.item.ingredientName }}</strong> (now in {{ d.item.currentCategoryName }}).
+      </p>
+
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Suggest an existing category instead (optional)</legend>
+        <select class="select w-full" [formControl]="alternative">
+          <option [ngValue]="null">No, just reject</option>
+          @for (c of lookups.ingredientCategories(); track c.id) {
+            <option [ngValue]="c.id">{{ c.name }}</option>
+          }
+        </select>
+        <p class="label whitespace-normal">
+          If you choose one, {{ d.item.ingredientName }} will be moved to it.
+        </p>
+      </fieldset>
+
+      <p class="mt-2 text-sm text-base-content/70">{{ d.item.authorUsername }} will get a notification.</p>
+      @if (dialogError(); as e) {
+        <div role="alert" class="alert alert-error alert-soft mt-3">{{ e }}</div>
+      }
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="closeDialog()">
+          {{ dialogError() ? 'Close' : 'Cancel' }}
+        </button>
+        @if (!dialogError()) {
+          <button type="button" class="btn btn-error" [disabled]="saving()" (click)="confirmReject()">
+            @if (saving()) {
+              <span class="loading loading-spinner loading-sm"></span>
+            }
+            Reject
+          </button>
+        }
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="closeDialog()"></div>
+  </div>
+}
+
+@if (notice(); as n) {
+  <div class="toast toast-end z-50" role="status">
+    <div class="alert" [class.alert-success]="n.type === 'success'" [class.alert-error]="n.type === 'error'">
+      <span>{{ n.text }}</span>
+    </div>
+  </div>
+}
