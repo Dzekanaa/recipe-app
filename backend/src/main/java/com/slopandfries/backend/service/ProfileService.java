@@ -1,5 +1,6 @@
 package com.slopandfries.backend.service;
 
+import com.slopandfries.backend.dto.ChangePasswordRequest;
 import com.slopandfries.backend.dto.ProfileDto;
 import com.slopandfries.backend.dto.UpdateProfileRequest;
 import com.slopandfries.backend.model.User;
@@ -7,6 +8,7 @@ import com.slopandfries.backend.repository.RecipeRepository;
 import com.slopandfries.backend.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -23,6 +25,7 @@ public class ProfileService {
     private final UserRepository users;
     private final RecipeRepository recipes;
     private final ProfilePictureStorage pictures;
+    private final PasswordEncoder passwordEncoder;
 
     @Transactional(readOnly = true)
     public ProfileDto getOwn(String username) {
@@ -54,6 +57,21 @@ public class ProfileService {
                     .toRegion());
         }
         return toDto(user, true);
+    }
+
+    // 400 (not 401) for a wrong current password: the user is signed in, only the form input is wrong,
+    // and a 401 would look like an expired session to the frontend.
+    @Transactional
+    public void changePassword(String username, ChangePasswordRequest request) {
+        User user = currentUser(username);
+        if (!passwordEncoder.matches(request.currentPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The current password is incorrect.");
+        }
+        if (passwordEncoder.matches(request.newPassword(), user.getPassword())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "The new password must be different from the current one.");
+        }
+        user.setPassword(passwordEncoder.encode(request.newPassword()));
     }
 
     @Transactional
