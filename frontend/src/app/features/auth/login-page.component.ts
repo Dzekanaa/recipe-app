@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api';
 import { AuthService } from '../../core/services/auth.service';
 import { AuthShellComponent } from './auth-shell.component';
@@ -86,6 +86,7 @@ export class LoginPageComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
@@ -107,11 +108,19 @@ export class LoginPageComponent {
 
     // the backend accepts the e-mail address (or the username) in the "username" field
     this.auth.login({ username: email.trim(), password }).subscribe({
-      next: () => this.router.navigateByUrl('/home'),
+      next: () => this.router.navigateByUrl(this.targetUrl()),
       error: (err: unknown) => {
         this.loading.set(false);
         this.error.set(apiErrorMessage(err));
       },
     });
+  }
+
+  // back to the page the guard sent us from, otherwise Home;
+  // only app-internal paths are accepted so the link cannot lead to another site
+  private targetUrl(): string {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    const internal = !!returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//');
+    return internal && !returnUrl.startsWith('/auth') ? returnUrl : '/home';
   }
 }
