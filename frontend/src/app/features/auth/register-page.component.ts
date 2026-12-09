@@ -1,6 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../core/api';
+import { RegistrationService } from '../../core/services/registration.service';
+import { notBlank } from '../../shared/validators/not-blank.validator';
 import { passwordsMatch } from '../../shared/validators/passwords-match.validator';
 import { AuthShellComponent } from './auth-shell.component';
 
@@ -9,6 +13,13 @@ import { AuthShellComponent } from './auth-shell.component';
   imports: [ReactiveFormsModule, RouterLink, AuthShellComponent],
   template: `
     <app-auth-shell wave="register">
+      @if (registered()) {
+        <div class="flex w-full max-w-sm flex-col text-center md:max-w-72" role="status">
+          <h1 class="text-2xl font-bold text-black">Account created</h1>
+          <p class="mt-2 text-sm text-black">Your account has been created.</p>
+          <a routerLink="/auth/login" class="btn btn-primary mt-6 w-full rounded-lg">Sign in</a>
+        </div>
+      } @else {
       <form
         [formGroup]="form"
         (ngSubmit)="submit()"
@@ -113,18 +124,22 @@ import { AuthShellComponent } from './auth-shell.component';
           </a>
         </p>
       </form>
+      }
     </app-auth-shell>
   `,
 })
 export class RegisterPageComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly registration = inject(RegistrationService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
+  protected readonly registered = signal(false);
 
   protected readonly form = this.fb.nonNullable.group(
     {
-      username: ['', Validators.required],
+      username: ['', notBlank],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       confirmPassword: ['', Validators.required],
@@ -132,12 +147,35 @@ export class RegisterPageComponent {
     { validators: passwordsMatch },
   );
 
+  constructor() {
+    // the error message disappears as soon as the user starts correcting the form
+    this.form.valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.error.set(null));
+  }
+
   protected submit(): void {
+    if (this.loading()) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-    // TODO: add async validators for unique username/email and call AuthService.register(...)
-    // once the backend endpoints are ready; then show the activation info or redirect.
+
+    const { username, email, password } = this.form.getRawValue();
+    this.loading.set(true);
+    this.error.set(null);
+
+    const request = { username: username.trim(), email: email.trim(), password };
+
+    this.registration.register(request).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.registered.set(true);
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(err, 'Registration failed. Please try again.'));
+      },
+    });
   }
 }

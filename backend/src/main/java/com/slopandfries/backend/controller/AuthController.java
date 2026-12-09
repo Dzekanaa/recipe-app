@@ -2,9 +2,12 @@ package com.slopandfries.backend.controller;
 
 import com.slopandfries.backend.dto.LoginRequest;
 import com.slopandfries.backend.dto.LoginResponse;
+import com.slopandfries.backend.dto.RegisterRequest;
+import com.slopandfries.backend.dto.RegisterResponse;
 import com.slopandfries.backend.model.User;
 import com.slopandfries.backend.repository.UserRepository;
 import com.slopandfries.backend.security.JwtService;
+import com.slopandfries.backend.service.RegistrationService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -12,10 +15,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
-// Minimal login that issues the JWT with the "role" claim (ADMIN | USER).
+// Login (issues the JWT with the "role" claim, ADMIN | USER) and registration.
 @RestController
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
@@ -24,6 +28,7 @@ public class AuthController {
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final RegistrationService registrationService;
 
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
@@ -37,5 +42,12 @@ public class AuthController {
         }
         String role = user.getRole().name();
         return new LoginResponse(jwtService.generateToken(user.getUsername(), role), user.getUsername(), role);
+    }
+
+    @PostMapping("/register")
+    @ResponseStatus(HttpStatus.CREATED)
+    public RegisterResponse register(@Valid @RequestBody RegisterRequest request) {
+        User user = registrationService.register(request);
+        return new RegisterResponse(user.getUsername(), user.getEmail());
     }
 }
