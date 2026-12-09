@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import com.slopandfries.backend.dto.RegisterRequest;
@@ -29,6 +30,9 @@ class RegistrationServiceTests {
     @Mock
     private PasswordEncoder passwordEncoder;
 
+    @Mock
+    private ActivationService activationService;
+
     @InjectMocks
     private RegistrationService service;
 
@@ -46,6 +50,7 @@ class RegistrationServiceTests {
         assertThat(user.getPassword()).isEqualTo("hash");
         assertThat(user.getRole()).isEqualTo(Role.USER);
         assertThat(user.isEnabled()).isFalse();
+        verify(activationService).sendActivationEmail(user);
     }
 
     @Test
@@ -54,6 +59,7 @@ class RegistrationServiceTests {
 
         assertConflict(new RegisterRequest("zoki", "zoki@example.com", "Secret123"));
         verify(users, never()).save(any());
+        verifyNoInteractions(activationService);
     }
 
     @Test
@@ -63,6 +69,7 @@ class RegistrationServiceTests {
 
         assertConflict(new RegisterRequest("zoki", "ZOKI@example.com", "Secret123"));
         verify(users, never()).save(any());
+        verifyNoInteractions(activationService);
     }
 
     @Test

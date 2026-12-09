@@ -11,13 +11,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-// Creates a new account. It stays disabled (enabled = false) until the activation e-mail is confirmed.
+// Creates a new account and e-mails the activation link.
+// The account stays disabled (enabled = false) until the link is confirmed.
 @Service
 @RequiredArgsConstructor
 public class RegistrationService {
 
     private final UserRepository users;
     private final PasswordEncoder passwordEncoder;
+    private final ActivationService activationService;
 
     @Transactional
     public User register(RegisterRequest request) {
@@ -36,7 +38,10 @@ public class RegistrationService {
         user.setUsername(username);
         user.setEmail(email);
         user.setPassword(passwordEncoder.encode(request.password()));
-        return users.save(user);
+        User saved = users.save(user);
+        // if the e-mail cannot be sent this throws and the whole registration is rolled back
+        activationService.sendActivationEmail(saved);
+        return saved;
     }
 
     // used by the register form to warn about a taken username while the user is still typing

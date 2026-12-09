@@ -25,9 +25,15 @@ import { AuthShellComponent } from './auth-shell.component';
     <app-auth-shell wave="register">
       @if (registered()) {
         <div class="flex w-full max-w-sm flex-col text-center md:max-w-72" role="status">
-          <h1 class="text-2xl font-bold text-black">Account created</h1>
-          <p class="mt-2 text-sm text-black">Your account has been created.</p>
-          <a routerLink="/auth/login" class="btn btn-primary mt-6 w-full rounded-lg">Sign in</a>
+          <h1 class="text-2xl font-bold text-black">Check your e-mail</h1>
+          <p class="mt-2 text-sm text-black">
+            We sent an activation link to <strong class="break-all">{{ registeredEmail() }}</strong>.
+            Open it to activate your account.
+          </p>
+          <p class="mt-2 text-xs text-black/70">The link is valid for 24 hours.</p>
+          <a routerLink="/auth/login" class="btn btn-primary mt-6 w-full rounded-lg">
+            Back to sign in
+          </a>
         </div>
       } @else {
       <form
@@ -166,6 +172,7 @@ export class RegisterPageComponent {
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
   protected readonly registered = signal(false);
+  protected readonly registeredEmail = signal('');
 
   protected readonly usernameRules = USERNAME_RULES_MESSAGE;
   protected readonly passwordRules = PASSWORD_RULES_MESSAGE;
@@ -210,8 +217,9 @@ export class RegisterPageComponent {
     const request = { username: username.trim(), email: email.trim(), password };
 
     this.registration.register(request).subscribe({
-      next: () => {
+      next: (response) => {
         this.loading.set(false);
+        this.registeredEmail.set(response.email);
         this.registered.set(true);
       },
       error: (err: unknown) => {
