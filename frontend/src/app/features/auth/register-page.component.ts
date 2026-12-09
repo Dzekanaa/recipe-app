@@ -4,8 +4,17 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api';
 import { RegistrationService } from '../../core/services/registration.service';
+import { emailFormat } from '../../shared/validators/email-format.validator';
 import { notBlank } from '../../shared/validators/not-blank.validator';
+import {
+  PASSWORD_RULES_MESSAGE,
+  passwordCriteria,
+} from '../../shared/validators/password-criteria.validator';
 import { passwordsMatch } from '../../shared/validators/passwords-match.validator';
+import {
+  USERNAME_RULES_MESSAGE,
+  usernameFormat,
+} from '../../shared/validators/username-format.validator';
 import { AuthShellComponent } from './auth-shell.component';
 
 @Component({
@@ -40,7 +49,13 @@ import { AuthShellComponent } from './auth-shell.component';
             class="input h-11 w-full rounded-lg border-[#E8D8C8] bg-transparent text-sm placeholder:text-base-content/30"
           />
           @if (form.controls.username.touched && form.controls.username.invalid) {
-            <p class="ml-1 text-xs text-error">Username is required.</p>
+            <p class="ml-1 text-xs text-error">
+              {{
+                form.controls.username.hasError('required')
+                  ? 'Username is required.'
+                  : usernameRules
+              }}
+            </p>
           }
         </div>
 
@@ -80,9 +95,11 @@ import { AuthShellComponent } from './auth-shell.component';
               {{
                 form.controls.password.hasError('required')
                   ? 'Password is required.'
-                  : 'Password must be at least 6 characters.'
+                  : passwordRules
               }}
             </p>
+          } @else {
+            <p class="ml-1 text-xs text-base-content/60">{{ passwordRules }}</p>
           }
         </div>
 
@@ -137,11 +154,14 @@ export class RegisterPageComponent {
   protected readonly loading = signal(false);
   protected readonly registered = signal(false);
 
+  protected readonly usernameRules = USERNAME_RULES_MESSAGE;
+  protected readonly passwordRules = PASSWORD_RULES_MESSAGE;
+
   protected readonly form = this.fb.nonNullable.group(
     {
-      username: ['', notBlank],
-      email: ['', [Validators.required, Validators.email]],
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      username: ['', [notBlank, usernameFormat]],
+      email: ['', [Validators.required, Validators.maxLength(254), emailFormat]],
+      password: ['', [Validators.required, passwordCriteria]],
       confirmPassword: ['', Validators.required],
     },
     { validators: passwordsMatch },
