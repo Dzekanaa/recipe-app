@@ -1,0 +1,94 @@
+<section class="mx-auto max-w-2xl px-4 py-8">
+  <a routerLink="/profile" class="link link-hover mb-4 inline-flex items-center gap-1 text-sm text-base-content/70">
+    ← Back to profile
+  </a>
+  <h1 class="text-2xl font-bold text-primary">Request new ingredient category</h1>
+  <p class="mb-6 mt-1 text-sm text-base-content/70">
+    If an ingredient's category does not describe it well, suggest a new one.
+    An administrator will review your request and you will get a notification about the decision.
+  </p>
+
+  @if (loading()) {
+    <div class="flex justify-center py-16">
+      <span class="loading loading-spinner loading-lg text-primary" aria-label="Loading"></span>
+    </div>
+  } @else if (loadError(); as err) {
+    <div role="alert" class="alert alert-error alert-soft">{{ err }}</div>
+  } @else {
+    <form class="flex flex-col gap-6 rounded-box border border-base-300 bg-base-100 p-6 shadow-sm"
+      [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+      <!-- ingredient -->
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Ingredient</legend>
+        <select class="select w-full" formControlName="ingredientId"
+          [class.select-error]="fieldError('ingredientId')">
+          <option [ngValue]="null" disabled>Choose an ingredient…</option>
+          @for (i of ingredients(); track i.id) {
+            <option [ngValue]="i.id">{{ i.name }}</option>
+          }
+        </select>
+        @if (fieldError('ingredientId'); as e) {
+          <p class="label text-error">{{ e }}</p>
+        } @else if (selected(); as s) {
+          <p class="label">Currently in: <strong>{{ s.categoryName }}</strong></p>
+        } @else {
+          <p class="label">The ingredient that needs a better category.</p>
+        }
+      </fieldset>
+
+      <!-- suggested category name -->
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Suggested category name</legend>
+        <input class="input w-full" formControlName="suggestedCategoryName" [attr.maxlength]="nameMax"
+          placeholder="e.g. Eggs and poultry" autocomplete="off"
+          [class.input-error]="fieldError('suggestedCategoryName')" />
+        @if (fieldError('suggestedCategoryName'); as e) {
+          <p class="label text-error">{{ e }}</p>
+        } @else if (similarCategory(); as similar) {
+          @if (similar.exact) {
+            <p class="label whitespace-normal text-error">
+              The category "{{ similar.name }}" already exists.
+            </p>
+          } @else {
+            <p class="label whitespace-normal text-warning">
+              A similar category already exists: "{{ similar.name }}". Send the request only if it really does not fit.
+            </p>
+          }
+        }
+      </fieldset>
+
+      <!-- explanation -->
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Explanation <span class="font-normal text-base-content/60">(optional)</span></legend>
+        <textarea class="textarea h-32 w-full" formControlName="explanation"
+          placeholder="Why would this category be better?"
+          [class.textarea-error]="fieldError('explanation')"></textarea>
+        <p class="label justify-between">
+          @if (fieldError('explanation'); as e) {
+            <span class="text-error">{{ e }}</span>
+          } @else {
+            <span></span>
+          }
+          <span [class.text-error]="explanationLength() > explanationMax">
+            {{ explanationLength() }} / {{ explanationMax }}
+          </span>
+        </p>
+      </fieldset>
+
+      @if (saveError(); as e) {
+        <div role="alert" class="alert alert-error alert-soft">{{ e }}</div>
+      }
+
+      <div class="flex justify-end gap-2">
+        <a routerLink="/profile" class="btn btn-ghost" [class.btn-disabled]="saving()">Cancel</a>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          Send request
+        </button>
+      </div>
+    </form>
+  }
+</section>
