@@ -137,6 +137,6 @@ export class NavbarComponent {
     this.auth.logout();
     this.profiles.clearCurrent();
     this.notifications.clear();
-    this.router.navigate(['/home']);
+    this.router.navigate(['/auth/login']);
   }
 }
