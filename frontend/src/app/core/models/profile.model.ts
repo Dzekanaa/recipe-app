@@ -25,9 +25,18 @@ export interface UpdateProfileRequest {
   regionCode: string | null;
 }
 
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
 export const BIO_MAX_LENGTH = 1000;
 export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 export const PICTURE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
+// keep in sync with ChangePasswordRequest.java (BCrypt only uses the first 72 bytes)
+export const PASSWORD_MIN_LENGTH = 8;
+export const PASSWORD_MAX_LENGTH = 72;
 
 export function regionLabel(region: Region | null): string | null {
   if (!region) return null;
