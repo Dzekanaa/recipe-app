@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
 import { API_URL } from '../api';
 import {
+  ActivationResponse,
   AvailabilityResponse,
   RegisterRequest,
   RegisterResponse,
@@ -16,6 +17,11 @@ export class RegistrationService {
 
   register(request: RegisterRequest): Observable<RegisterResponse> {
     return this.http.post<RegisterResponse>(`${this.url}/register`, request);
+  }
+
+  // confirms the token from the activation e-mail
+  activate(token: string): Observable<ActivationResponse> {
+    return this.http.post<ActivationResponse>(`${this.url}/activate`, { token });
   }
 
   // true when no account uses this username (case-insensitive)

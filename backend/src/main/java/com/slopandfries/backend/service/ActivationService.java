@@ -3,6 +3,7 @@ package com.slopandfries.backend.service;
 import com.slopandfries.backend.model.ActivationToken;
 import com.slopandfries.backend.model.User;
 import com.slopandfries.backend.repository.ActivationTokenRepository;
+import com.slopandfries.backend.repository.UserRepository;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -29,16 +30,19 @@ public class ActivationService {
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final ActivationTokenRepository tokens;
+    private final UserRepository users;
     private final JavaMailSender mailSender;
     private final String from;
     private final String frontendUrl;
     private final Duration validity;
 
-    public ActivationService(ActivationTokenRepository tokens, JavaMailSender mailSender,
+    public ActivationService(ActivationTokenRepository tokens, UserRepository users,
+                             JavaMailSender mailSender,
                              @Value("${app.mail.from:no-reply@slopandfries.com}") String from,
                              @Value("${app.frontend-url:http://localhost:4200}") String frontendUrl,
                              @Value("${app.activation.expiration-hours:24}") long expirationHours) {
         this.tokens = tokens;
+        this.users = users;
         this.mailSender = mailSender;
         this.from = from;
         this.frontendUrl = frontendUrl.endsWith("/")
@@ -75,6 +79,22 @@ public class ActivationService {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
                     "We could not send the activation e-mail. Please try again later.");
         }
+    }
+
+    // Confirms the link from the e-mail: enables the account and uses up the token.
+    // The same message for an unknown, used or expired token, so nothing can be guessed from it.
+    @Transactional
+    public User activate(String rawToken) {
+        ActivationToken token = tokens.findByTokenHash(hash(rawToken.trim()))
+                .filter(t -> t.getExpiresAt().isAfter(Instant.now()))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "This activation link is invalid or has expired."));
+
+        User user = token.getUser();
+        user.setEnabled(true);
+        users.save(user);
+        tokens.deleteByUserId(user.getId());
+        return user;
     }
 
     private static String newToken() {

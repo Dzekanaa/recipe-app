@@ -4,11 +4,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.slopandfries.backend.model.ActivationToken;
 import com.slopandfries.backend.model.User;
 import com.slopandfries.backend.repository.ActivationTokenRepository;
+import com.slopandfries.backend.repository.UserRepository;
+import java.util.Optional;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.regex.Matcher;
@@ -32,13 +36,16 @@ class ActivationServiceTests {
     private ActivationTokenRepository tokens;
 
     @Mock
+    private UserRepository users;
+
+    @Mock
     private JavaMailSender mailSender;
 
     private ActivationService service;
 
     @BeforeEach
     void setUp() {
-        service = new ActivationService(tokens, mailSender, "no-reply@test.com",
+        service = new ActivationService(tokens, users, mailSender, "no-reply@test.com",
                 "http://localhost:4200/", 24);
     }
 
@@ -71,6 +78,52 @@ class ActivationServiceTests {
         assertThatThrownBy(() -> service.sendActivationEmail(user("zoki", "zoki@example.com")))
                 .isInstanceOfSatisfying(ResponseStatusException.class,
                         ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE));
+    }
+
+    @Test
+    void activatesTheAccountAndUsesUpTheToken() {
+        User user = user("zoki", "zoki@example.com");
+        user.setId(7L);
+        when(tokens.findByTokenHash(ActivationService.hash("abc")))
+                .thenReturn(Optional.of(token(user, Instant.now().plus(Duration.ofHours(1)))));
+
+        User result = service.activate("abc");
+
+        assertThat(result.isEnabled()).isTrue();
+        verify(users).save(user);
+        verify(tokens).deleteByUserId(7L);
+    }
+
+    @Test
+    void rejectsAnExpiredToken() {
+        User user = user("zoki", "zoki@example.com");
+        when(tokens.findByTokenHash(ActivationService.hash("abc")))
+                .thenReturn(Optional.of(token(user, Instant.now().minus(Duration.ofMinutes(1)))));
+
+        assertBadRequest("abc");
+        assertThat(user.isEnabled()).isFalse();
+        verify(users, never()).save(any());
+    }
+
+    @Test
+    void rejectsAnUnknownToken() {
+        when(tokens.findByTokenHash(ActivationService.hash("nope"))).thenReturn(Optional.empty());
+
+        assertBadRequest("nope");
+        verify(users, never()).save(any());
+    }
+
+    private void assertBadRequest(String rawToken) {
+        assertThatThrownBy(() -> service.activate(rawToken))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+    }
+
+    private static ActivationToken token(User user, Instant expiresAt) {
+        ActivationToken token = new ActivationToken();
+        token.setUser(user);
+        token.setExpiresAt(expiresAt);
+        return token;
     }
 
     private static User user(String username, String email) {
