@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../core/api';
+import { AuthService } from '../../core/services/auth.service';
 import { AuthShellComponent } from './auth-shell.component';
 
 @Component({
@@ -82,6 +84,8 @@ import { AuthShellComponent } from './auth-shell.component';
 })
 export class LoginPageComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
@@ -96,7 +100,18 @@ export class LoginPageComponent {
       this.form.markAllAsTouched();
       return;
     }
-    // TODO: call AuthService.login(this.form.getRawValue()) once the backend endpoint is ready,
-    // then set loading/error and navigate to /home on success.
+
+    const { email, password } = this.form.getRawValue();
+    this.loading.set(true);
+    this.error.set(null);
+
+    // the backend accepts the e-mail address (or the username) in the "username" field
+    this.auth.login({ username: email.trim(), password }).subscribe({
+      next: () => this.router.navigateByUrl('/home'),
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(err));
+      },
+    });
   }
 }

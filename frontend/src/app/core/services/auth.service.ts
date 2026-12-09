@@ -1,4 +1,8 @@
-import { Injectable } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { API_URL } from '../api';
+import { LoginRequest, LoginResponse } from '../models/auth.model';
 import { Role } from '../models/user.model';
 
 interface JwtPayload {
@@ -9,7 +13,12 @@ interface JwtPayload {
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private readonly http = inject(HttpClient);
   private readonly TOKEN_KEY = 'token';
+
+  login(request: LoginRequest): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${API_URL}/auth/login`, request);
+  }
 
   getToken(): string | null {
     return localStorage.getItem(this.TOKEN_KEY);
