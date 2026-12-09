@@ -12,7 +12,10 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const router = inject(Router);
   const token = auth.getToken();
 
-  if (!token || !req.url.startsWith(API_URL)) return next(req);
+  // the login request must not carry an old token, and a wrong password (401) must not
+  // be treated as an expired session - the login page shows the message instead
+  const isLogin = req.url === `${API_URL}/auth/login`;
+  if (!token || !req.url.startsWith(API_URL) || isLogin) return next(req);
 
   return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } })).pipe(
     catchError((err: unknown) => {
