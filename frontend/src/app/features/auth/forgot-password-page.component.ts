@@ -1,6 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../core/api';
+import { PasswordResetService } from '../../core/services/password-reset.service';
 import { AuthShellComponent } from './auth-shell.component';
 
 @Component({
@@ -66,6 +68,7 @@ import { AuthShellComponent } from './auth-shell.component';
 })
 export class ForgotPasswordPageComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly passwords = inject(PasswordResetService);
 
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
@@ -80,8 +83,21 @@ export class ForgotPasswordPageComponent {
       this.form.markAllAsTouched();
       return;
     }
-    // TODO: call AuthService.forgotPassword(this.form.getRawValue().email) once the backend
-    // endpoint is ready, then set sent(true) (always show the same message, whether or not
-    // the email is registered) or error() on failure.
+
+    this.loading.set(true);
+    this.error.set(null);
+    this.sent.set(false);
+
+    this.passwords.requestReset(this.form.getRawValue().email.trim()).subscribe({
+      // always the same message, so nobody can find out which e-mails are registered
+      next: () => {
+        this.loading.set(false);
+        this.sent.set(true);
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(err));
+      },
+    });
   }
 }
