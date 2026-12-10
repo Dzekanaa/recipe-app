@@ -1,6 +1,9 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../core/api';
+import { AuthService } from '../../core/services/auth.service';
 import { AuthShellComponent } from './auth-shell.component';
 
 @Component({
@@ -82,6 +85,9 @@ import { AuthShellComponent } from './auth-shell.component';
 })
 export class LoginPageComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly error = signal<string | null>(null);
   protected readonly loading = signal(false);
@@ -91,12 +97,36 @@ export class LoginPageComponent {
     password: ['', Validators.required],
   });
 
+  constructor() {
+    // the message disappears as soon as the user starts correcting the input
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.error.set(null));
+  }
+
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
       return;
     }
-    // TODO: call AuthService.login(this.form.getRawValue()) once the backend endpoint is ready,
-    // then set loading/error and navigate to /home on success.
+
+    const { email, password } = this.form.getRawValue();
+    this.loading.set(true);
+    this.error.set(null);
+
+    // the backend accepts the e-mail address (or the username) in the "username" field
+    this.auth.login({ username: email.trim(), password }).subscribe({
+      next: () => this.router.navigateByUrl(this.targetUrl()),
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(err));
+      },
+    });
+  }
+
+  // back to the page the guard sent us from, otherwise Home;
+  // only app-internal paths are accepted so the link cannot lead to another site
+  private targetUrl(): string {
+    const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+    const internal = !!returnUrl && returnUrl.startsWith('/') && !returnUrl.startsWith('//');
+    return internal && !returnUrl.startsWith('/auth') ? returnUrl : '/home';
   }
 }
