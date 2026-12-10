@@ -1,6 +1,10 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { apiErrorMessage } from '../../core/api';
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '../../core/models/profile.model';
+import { PasswordResetService } from '../../core/services/password-reset.service';
 import { passwordsMatch } from '../../shared/validators/passwords-match.validator';
 import { AuthShellComponent } from './auth-shell.component';
 
@@ -34,7 +38,9 @@ import { AuthShellComponent } from './auth-shell.component';
               {{
                 form.controls.password.hasError('required')
                   ? 'Password is required.'
-                  : 'Password must be at least 6 characters.'
+                  : form.controls.password.hasError('maxlength')
+                    ? 'Password can have at most ' + passwordMaxLength + ' characters.'
+                    : 'Password must be at least ' + passwordMinLength + ' characters.'
               }}
             </p>
           }
@@ -69,13 +75,25 @@ import { AuthShellComponent } from './auth-shell.component';
 
         @if (success()) {
           <div class="alert alert-success mt-4 py-2 text-sm" role="status">
-            <span>Your password has been successfully reset.</span>
+            <span>Your password has been reset. You can sign in now.</span>
           </div>
         }
 
-        <button type="submit" class="btn btn-primary mt-6 w-full rounded-lg" [disabled]="loading()">
-          Reset password
-        </button>
+        @if (success()) {
+          <a routerLink="/auth/login" class="btn btn-primary mt-6 w-full rounded-lg">Sign in</a>
+        } @else if (!token) {
+          <a routerLink="/auth/forgot-password" class="btn btn-primary mt-6 w-full rounded-lg">
+            Request a new link
+          </a>
+        } @else {
+          <button
+            type="submit"
+            class="btn btn-primary mt-6 w-full rounded-lg"
+            [disabled]="loading()"
+          >
+            Reset password
+          </button>
+        }
 
         <p class="mt-5 text-center text-xs text-base-content/70">
           Don't have an account?
@@ -89,18 +107,41 @@ import { AuthShellComponent } from './auth-shell.component';
 })
 export class ResetPasswordPageComponent {
   private readonly fb = inject(FormBuilder);
+  private readonly passwords = inject(PasswordResetService);
 
-  protected readonly error = signal<string | null>(null);
+  // the reset link in the e-mail looks like /auth/reset-password?token=...
+  protected readonly token = inject(ActivatedRoute).snapshot.queryParamMap.get('token');
+  protected readonly passwordMinLength = PASSWORD_MIN_LENGTH;
+  protected readonly passwordMaxLength = PASSWORD_MAX_LENGTH;
+
+  protected readonly error = signal<string | null>(
+    this.token ? null : 'This reset link is not valid. Request a new one.',
+  );
   protected readonly loading = signal(false);
   protected readonly success = signal(false);
 
   protected readonly form = this.fb.nonNullable.group(
     {
-      password: ['', [Validators.required, Validators.minLength(6)]],
+      password: [
+        '',
+        [
+          Validators.required,
+          Validators.minLength(PASSWORD_MIN_LENGTH),
+          Validators.maxLength(PASSWORD_MAX_LENGTH),
+        ],
+      ],
       confirmPassword: ['', Validators.required],
     },
     { validators: passwordsMatch },
   );
+
+  constructor() {
+    // the message disappears when the user corrects the password
+    // (the "link is not valid" message stays: only a new link helps)
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.token) this.error.set(null);
+    });
+  }
 
   protected submit(): void {
     if (this.form.invalid) {
@@ -108,7 +149,21 @@ export class ResetPasswordPageComponent {
       return;
     }
 
-    // TODO: call AuthService.resetPassword(this.form.getRawValue().password) once the backend
-    // endpoint is ready, then set success(true) or error() on failure.
+    if (!this.token) return;
+
+    this.loading.set(true);
+    this.error.set(null);
+
+    this.passwords.resetPassword(this.token, this.form.getRawValue().password).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.success.set(true);
+      },
+      // e.g. 400 "The reset link is invalid or has expired."
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(apiErrorMessage(err));
+      },
+    });
   }
 }
