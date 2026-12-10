@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { apiErrorMessage } from '../../core/api';
@@ -133,6 +134,14 @@ export class ResetPasswordPageComponent {
     },
     { validators: passwordsMatch },
   );
+
+  constructor() {
+    // the message disappears when the user corrects the password
+    // (the "link is not valid" message stays: only a new link helps)
+    this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => {
+      if (this.token) this.error.set(null);
+    });
+  }
 
   protected submit(): void {
     if (this.form.invalid) {
