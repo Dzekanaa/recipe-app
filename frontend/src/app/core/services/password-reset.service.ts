@@ -15,4 +15,10 @@ export class PasswordResetService {
   requestReset(email: string): Observable<void> {
     return this.http.post<void>(`${this.url}/forgot-password`, { email });
   }
+
+  // POST /auth/reset-password { token, newPassword } -> 204
+  // 400 with { message } when the link is invalid, expired or already used
+  resetPassword(token: string, newPassword: string): Observable<void> {
+    return this.http.post<void>(`${this.url}/reset-password`, { token, newPassword });
+  }
 }
