@@ -6,6 +6,7 @@ import com.slopandfries.backend.dto.CreateRecipeRequest.OriginRequest;
 import com.slopandfries.backend.dto.CreateRecipeRequest.StepRequest;
 import com.slopandfries.backend.dto.LookupDto;
 import com.slopandfries.backend.dto.RecipeDetailsDto;
+import com.slopandfries.backend.dto.RecipeSummaryDto;
 import com.slopandfries.backend.dto.RecipeDetailsDto.AuthorDto;
 import com.slopandfries.backend.dto.RecipeDetailsDto.IngredientLineDto;
 import com.slopandfries.backend.dto.RecipeDetailsDto.OriginDto;
@@ -112,6 +113,65 @@ public class RecipeService {
     public RecipeDetailsDto get(Long id) {
         return recipes.findById(id).map(RecipeService::toDto).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe with id " + id + " does not exist."));
+    }
+
+    @Transactional(readOnly = true)
+    public List<RecipeSummaryDto> mine(String username) {
+        return recipes.findAllByAuthorUsernameOrderByCreatedAtDesc(username).stream()
+                .map(r -> new RecipeSummaryDto(r.getId(), r.getTitle(),
+                        r.getMainPhoto() == null ? null : r.getMainPhoto().getUrl(),
+                        r.getTotalTime(), r.getServings(), r.getCalories(), 0.0))
+                .toList();
+    }
+
+    @Transactional
+    public RecipeDetailsDto update(String username, Long id, CreateRecipeRequest request) {
+        Recipe recipe = ownedRecipe(username, id);
+        validateStepDurations(request.steps());
+        recipe.setTitle(request.title().trim());
+        recipe.setServings(request.servings());
+        recipe.setTotalTime(request.totalTime());
+        recipe.setCalories(request.calories());
+        recipe.setStory(blankToNull(request.story()));
+        recipe.setCourseType(courseTypes.findById(request.courseTypeId()).orElseThrow(() -> missingLookup("course type")));
+        recipe.setMealType(mealTypes.findById(request.mealTypeId()).orElseThrow(() -> missingLookup("meal type")));
+        recipe.setDietType(dietTypes.findById(request.dietTypeId()).orElseThrow(() -> missingLookup("diet type")));
+        recipe.setOrigin(resolveOrigin(request.origin()));
+        recipe.getIngredients().clear();
+        recipe.getSteps().clear();
+        addIngredients(recipe, request.ingredients());
+        addSteps(recipe, request.steps());
+        return toDto(recipes.save(recipe));
+    }
+
+    @Transactional
+    public void delete(String username, Long id) {
+        Recipe recipe = ownedRecipe(username, id);
+        List<String> files = new ArrayList<>();
+        if (recipe.getMainPhoto() != null) files.add(fileName(recipe.getMainPhoto().getUrl()));
+        recipe.getAdditionalPhotos().forEach(photo -> files.add(fileName(photo.getUrl())));
+        if (recipe.getVideoUrl() != null) files.add(fileName(recipe.getVideoUrl()));
+        recipes.delete(recipe);
+        // File removal happens after the database transaction commits.
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { files.forEach(media::delete); }
+            });
+        }
+    }
+
+    private Recipe ownedRecipe(String username, Long id) {
+        Recipe recipe = recipes.findById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Recipe with id " + id + " does not exist."));
+        if (recipe.getAuthor() == null || !recipe.getAuthor().getUsername().equals(username)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the recipe author can perform this action.");
+        }
+        return recipe;
+    }
+
+    private static String fileName(String url) {
+        if (url == null || !url.startsWith(RecipeMediaStorage.URL_PREFIX)) return null;
+        return url.substring(RecipeMediaStorage.URL_PREFIX.length());
     }
 
     // Allergens of a recipe = all allergens of its ingredients (not stored, always calculated).
