@@ -10,11 +10,12 @@ import {
   ValidationErrors,
   Validators,
 } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { finalize, map, merge, startWith } from 'rxjs';
 import { apiErrorMessage } from '../../../core/api';
 import {
   CreateRecipeRequest,
+  RecipeDetails,
   GeocodingResult,
   IngredientDetails,
   PHOTO_MAX_BYTES,
@@ -120,6 +121,8 @@ const STEP_MESSAGES: Record<string, Record<string, string>> = {
 export class CreateRecipePageComponent {
   private readonly recipes = inject(RecipeService);
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly editId = signal<number | null>(null);
   private readonly toasts = inject(ToastService);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly lookups = inject(LookupService);
@@ -269,10 +272,18 @@ export class CreateRecipePageComponent {
 
   constructor() {
     this.lookups.load();
+    const routeId = Number(this.route.snapshot.paramMap.get('id'));
+    if (Number.isInteger(routeId) && routeId > 0) {
+      this.editId.set(routeId);
+      this.recipes.getById(routeId).subscribe({
+        next: (recipe) => { this.prefill(recipe); this.loading.set(false); },
+        error: (err) => { this.loadError.set(apiErrorMessage(err, 'Could not load the recipe.')); this.loading.set(false); },
+      });
+    }
     this.recipes.getIngredientOptions().subscribe({
       next: (options) => {
         this.ingredientOptions.set(options);
-        this.loading.set(false);
+        if (!this.editId()) this.loading.set(false);
       },
       error: (err) => {
         this.loadError.set(apiErrorMessage(err, 'Could not load the ingredients.'));
@@ -299,6 +310,32 @@ export class CreateRecipePageComponent {
     this.destroyRef.onDestroy(() => {
       [this.mainPhoto(), this.video(), ...this.photos()].forEach((m) => m && URL.revokeObjectURL(m.url));
     });
+  }
+
+  private prefill(r: RecipeDetails): void {
+    this.basic.patchValue({
+      title: r.title, servings: r.servings, totalTime: r.totalTime, calories: r.calories,
+      courseTypeId: r.courseType.id, mealTypeId: r.mealType.id, dietTypeId: r.dietType.id, story: r.story ?? '',
+    });
+    this.origin.patchValue({
+      country: r.origin?.country ?? '', region: r.origin?.region ?? '', city: r.origin?.city ?? '',
+      latitude: r.origin?.latitude ?? null, longitude: r.origin?.longitude ?? null,
+    }, { emitEvent: false });
+    this.ingredientsArray.clear();
+    for (const item of r.ingredients) {
+      this.addIngredient();
+      this.ingredientsArray.at(this.ingredientsArray.length - 1).patchValue({
+        ingredientId: item.ingredientId, quantity: item.quantity, unit: item.unit,
+      });
+    }
+    this.stepsArray.clear();
+    for (const step of r.steps) {
+      this.addStep();
+      this.stepsArray.at(this.stepsArray.length - 1).patchValue({
+        title: step.title, description: step.description ?? '',
+        preparationType: step.preparationType, duration: step.duration,
+      });
+    }
   }
 
   // ============================================================ navigation
@@ -348,7 +385,7 @@ export class CreateRecipePageComponent {
   }
 
   private sectionInvalid(index: number): boolean {
-    if (index === 3) return this.origin.invalid || !this.mainPhoto();
+    if (index === 3) return this.origin.invalid || (!this.editId() && !this.mainPhoto());
     return this.sectionControl(index).invalid;
   }
 
@@ -582,38 +619,42 @@ export class CreateRecipePageComponent {
     if (this.saving()) return;
     for (let i = 0; i < this.sections.length; i++) this.touchSection(i);
     const firstInvalid = this.sections.findIndex((_, i) => this.sectionInvalid(i));
-    if (firstInvalid !== -1) {
-      this.current.set(firstInvalid);
+    if (firstInvalid !== -1) { this.current.set(firstInvalid); return; }
+
+    const id = this.editId();
+    if (id !== null && !confirm('Save the changes to this recipe?')) return;
+    this.saving.set(true);
+    this.saveError.set(null);
+    if (id !== null) {
+      this.recipes.update(id, this.buildRequest()).pipe(finalize(() => this.saving.set(false))).subscribe({
+        next: (updated) => {
+          this.toasts.success('Recipe updated successfully.');
+          this.router.navigate(['/recipes', updated.id]);
+        },
+        error: (err) => this.saveError.set(apiErrorMessage(err, 'Could not update the recipe.')),
+      });
       return;
     }
 
-    this.saving.set(true);
-    this.saveError.set(null);
     this.uploadProgress.set(0);
-
-    this.recipes
-      .create(this.buildRequest(), {
-        mainPhoto: this.mainPhoto()!.file,
-        photos: this.photos().map((p) => p.file),
-        video: this.video()?.file ?? null,
-      })
-      .pipe(
-        finalize(() => {
-          this.saving.set(false);
-          this.uploadProgress.set(null);
-        }),
-      )
-      .subscribe({
-        next: (event) => {
-          if (event.type === HttpEventType.UploadProgress && event.total) {
-            this.uploadProgress.set(Math.round((100 * event.loaded) / event.total));
-          } else if (event.type === HttpEventType.Response) {
-            this.toasts.success(`"${event.body?.title ?? 'Your recipe'}" was published.`);
-            this.router.navigate(['/profile']);
-          }
-        },
-        error: (err) => this.saveError.set(apiErrorMessage(err, 'Could not publish the recipe.')),
-      });
+    this.recipes.create(this.buildRequest(), {
+      mainPhoto: this.mainPhoto()!.file,
+      photos: this.photos().map((p) => p.file),
+      video: this.video()?.file ?? null,
+    }).pipe(finalize(() => {
+      this.saving.set(false);
+      this.uploadProgress.set(null);
+    })).subscribe({
+      next: (event) => {
+        if (event.type === HttpEventType.UploadProgress && event.total) {
+          this.uploadProgress.set(Math.round((100 * event.loaded) / event.total));
+        } else if (event.type === HttpEventType.Response) {
+          this.toasts.success(`"${event.body?.title ?? 'Your recipe'}" was published.`);
+          if (event.body) this.router.navigate(['/recipes', event.body.id]);
+        }
+      },
+      error: (err) => this.saveError.set(apiErrorMessage(err, 'Could not publish the recipe.')),
+    });
   }
 
   private buildRequest(): CreateRecipeRequest {
