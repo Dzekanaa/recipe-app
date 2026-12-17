@@ -1,6 +1,7 @@
 import { Component, computed, DestroyRef, inject, OnInit, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription } from 'rxjs';
+import { RouterLink } from '@angular/router';
 import { RecipeService } from '../../core/services/recipe.service';
 import { RecipeCardComponent } from '../../shared/components/recipe-card/recipe-card.component';
 import { ToastContainerComponent } from '../../shared/components/toast-container/toast-container.component';
@@ -13,7 +14,7 @@ type RecipeView = 'popular' | 'newest';
 
 @Component({
   selector: 'app-home-page',
-  imports: [RecipeCardComponent, DurationPipe, ToastContainerComponent],
+  imports: [RecipeCardComponent, DurationPipe, ToastContainerComponent, RouterLink],
   template: `
     <div class="mx-auto w-full max-w-180 px-4 pt-20 pb-16">
       <section aria-labelledby="recipes-heading">
@@ -58,6 +59,7 @@ type RecipeView = 'popular' | 'newest';
         } @else {
           <div class="mt-6 grid gap-x-4 gap-y-7 sm:grid-cols-2 md:grid-cols-3">
             @for (recipe of visibleRecipes(); track recipe.id) {
+              <a [routerLink]="['/recipes', recipe.id]" class="block h-full">
               <app-recipe-card
                 [title]="recipe.title"
                 [imageUrl]="recipe.mainPhoto"
@@ -66,6 +68,7 @@ type RecipeView = 'popular' | 'newest';
                 [calories]="recipe.calories ?? null"
                 [rating]="recipe.averageRating"
               />
+              </a>
             }
           </div>
 
