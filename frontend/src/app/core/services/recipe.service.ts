@@ -29,6 +29,18 @@ export class RecipeService {
     return this.http.get<RecipeDetails>(`${this.url}/${id}`);
   }
 
+  getMine(): Observable<RecipeSummary[]> {
+    return this.http.get<RecipeSummary[]>(`${this.url}/mine`);
+  }
+
+  update(id: number, request: CreateRecipeRequest): Observable<RecipeDetails> {
+    return this.http.put<RecipeDetails>(`${this.url}/${id}`, request);
+  }
+
+  delete(id: number): Observable<void> {
+    return this.http.delete<void>(`${this.url}/${id}`);
+  }
+
   // multipart/form-data: JSON part "recipe" + files. Emits upload progress events,
   // the last event is the HttpResponse with the saved recipe.
   create(request: CreateRecipeRequest, files: RecipeFiles): Observable<HttpEvent<RecipeDetails>> {
