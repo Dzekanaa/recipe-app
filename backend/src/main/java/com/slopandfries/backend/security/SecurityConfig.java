@@ -39,7 +39,10 @@ public class SecurityConfig {
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()
                         // creating a recipe needs an author; reading recipes stays public
+                        .requestMatchers("/api/recipes/mine").authenticated()
                         .requestMatchers(HttpMethod.POST, "/api/recipes", "/api/recipes/**").authenticated()
+                        .requestMatchers(HttpMethod.PUT, "/api/recipes/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/recipes/**").authenticated()
                         .requestMatchers("/api/geocoding/**").authenticated()
                         // everything else stays open for now so other features keep working;
                         // tighten this when login/registration is finished

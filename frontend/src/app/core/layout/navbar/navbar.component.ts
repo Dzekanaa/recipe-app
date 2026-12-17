@@ -47,6 +47,7 @@ import { ProfileService } from '../../../features/profile/profile.service';
 
         <div class="navbar-end gap-3">
           @if (auth.isLoggedIn()) {
+            <a routerLink="/recipes/mine" routerLinkActive="text-primary" class="btn btn-ghost btn-sm">My recipes</a>
             <a routerLink="/recipes/new" class="btn btn-primary btn-sm" title="Share a new recipe">
               <span aria-hidden="true">+</span> New recipe
             </a>

@@ -2,6 +2,7 @@ package com.slopandfries.backend.controller;
 
 import com.slopandfries.backend.dto.CreateRecipeRequest;
 import com.slopandfries.backend.dto.RecipeDetailsDto;
+import com.slopandfries.backend.dto.RecipeSummaryDto;
 import com.slopandfries.backend.service.RecipeService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -33,6 +34,23 @@ public class RecipeController {
                                    @RequestPart(name = "photos", required = false) List<MultipartFile> photos,
                                    @RequestPart(name = "video", required = false) MultipartFile video) {
         return recipes.create(auth.getName(), request, mainPhoto, photos, video);
+    }
+
+    @GetMapping("/mine")
+    public List<RecipeSummaryDto> mine(Authentication auth) {
+        return recipes.mine(auth.getName());
+    }
+
+    @PutMapping("/{id:\\d+}")
+    public RecipeDetailsDto update(Authentication auth, @PathVariable Long id,
+                                   @Valid @RequestBody CreateRecipeRequest request) {
+        return recipes.update(auth.getName(), id, request);
+    }
+
+    @DeleteMapping("/{id:\\d+}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void delete(Authentication auth, @PathVariable Long id) {
+        recipes.delete(auth.getName(), id);
     }
 
     // digits only, so /api/recipes/newest or /popular never end up here
