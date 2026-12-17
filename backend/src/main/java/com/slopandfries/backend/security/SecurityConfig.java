@@ -4,6 +4,7 @@ import java.util.List;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -37,6 +38,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/users/me", "/api/users/me/**").authenticated()
+                        // creating a recipe needs an author; reading recipes stays public
+                        .requestMatchers(HttpMethod.POST, "/api/recipes", "/api/recipes/**").authenticated()
+                        .requestMatchers("/api/geocoding/**").authenticated()
                         // everything else stays open for now so other features keep working;
                         // tighten this when login/registration is finished
                         .anyRequest().permitAll())

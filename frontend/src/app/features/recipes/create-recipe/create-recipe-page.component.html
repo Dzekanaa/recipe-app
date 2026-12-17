@@ -1,0 +1,466 @@
+<section class="mx-auto max-w-3xl px-4 py-8">
+  <a routerLink="/recipes" class="link link-hover mb-4 inline-flex items-center gap-1 text-sm text-base-content/70">
+    ← Back to recipes
+  </a>
+  <h1 class="text-2xl font-bold text-primary">New recipe</h1>
+  <p class="mb-6 mt-1 text-sm text-base-content/70">
+    Share your recipe with others. Fields marked with <span class="text-error">*</span> are required.
+  </p>
+
+  @if (loading()) {
+    <div class="flex justify-center py-16">
+      <span class="loading loading-spinner loading-lg text-primary" aria-label="Loading"></span>
+    </div>
+  } @else if (loadError(); as err) {
+    <div role="alert" class="alert alert-error alert-soft">{{ err }}</div>
+  } @else {
+    <!-- progress through the sections -->
+    <ul class="steps mb-8 w-full text-xs sm:text-sm">
+      @for (title of sections; track title; let i = $index) {
+        <li class="step" [class.step-primary]="i <= current()" [class.step-error]="i !== current() && sectionHasErrors(i)">
+          <button type="button" class="px-1 hover:underline" [class.font-bold]="i === current()"
+            [attr.aria-current]="i === current() ? 'step' : null" [disabled]="saving()" (click)="goTo(i)">
+            {{ title }}
+          </button>
+        </li>
+      }
+    </ul>
+
+    <form class="rounded-box border border-base-300 bg-base-100 p-6 shadow-sm" [formGroup]="form" (ngSubmit)="onSubmit()"
+      novalidate>
+      @switch (current()) {
+        <!-- ===================================================== 1. BASIC INFO -->
+        @case (0) {
+          <div class="grid gap-x-4 gap-y-2 sm:grid-cols-3" formGroupName="basic">
+            <h2 class="text-lg font-bold sm:col-span-3">Basic info</h2>
+
+            <fieldset class="fieldset sm:col-span-3">
+              <legend class="fieldset-legend">Name <span class="text-error">*</span></legend>
+              <input class="input w-full" formControlName="title" [attr.maxlength]="limits.titleMax"
+                placeholder="e.g. Grandma's apple pie" autocomplete="off" [class.input-error]="basicError('title')" />
+              @if (basicError('title'); as e) {
+                <p class="label text-error">{{ e }}</p>
+              }
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend">Servings <span class="text-error">*</span></legend>
+              <input type="number" class="input w-full" formControlName="servings" min="1" [max]="limits.servingsMax"
+                step="1" placeholder="4" [class.input-error]="basicError('servings')" />
+              @if (basicError('servings'); as e) {
+                <p class="label whitespace-normal text-error">{{ e }}</p>
+              }
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend">Preparation time (min) <span class="text-error">*</span></legend>
+              <input type="number" class="input w-full" formControlName="totalTime" min="1" step="1" placeholder="45"
+                [class.input-error]="basicError('totalTime')" />
+              @if (basicError('totalTime'); as e) {
+                <p class="label whitespace-normal text-error">{{ e }}</p>
+              } @else {
+                <p class="label">Total, from start to serving.</p>
+              }
+            </fieldset>
+
+            <fieldset class="fieldset">
+              <legend class="fieldset-legend">Calories <span class="font-normal text-base-content/60">(optional)</span></legend>
+              <input type="number" class="input w-full" formControlName="calories" min="0" step="1" placeholder="kcal"
+                [class.input-error]="basicError('calories')" />
+              @if (basicError('calories'); as e) {
+                <p class="label whitespace-normal text-error">{{ e }}</p>
+              } @else {
+                <p class="label">kcal per serving</p>
+              }
+            </fieldset>
+
+            @for (f of lookupFields; track f.key) {
+              <fieldset class="fieldset">
+                <legend class="fieldset-legend">{{ f.label }} <span class="text-error">*</span></legend>
+                <select class="select w-full" [formControlName]="f.key" [class.select-error]="basicError(f.key)">
+                  <option [ngValue]="null" disabled>Choose…</option>
+                  @for (o of f.options(); track o.id) {
+                    <option [ngValue]="o.id">{{ o.name }}</option>
+                  }
+                </select>
+                @if (basicError(f.key); as e) {
+                  <p class="label text-error">{{ e }}</p>
+                }
+              </fieldset>
+            }
+
+            <fieldset class="fieldset sm:col-span-3">
+              <legend class="fieldset-legend">Story <span class="font-normal text-base-content/60">(optional)</span></legend>
+              <textarea class="textarea h-32 w-full" formControlName="story"
+                placeholder="Where does the recipe come from? What makes it special?"
+                [class.textarea-error]="basicError('story')"></textarea>
+              <p class="label justify-between">
+                @if (basicError('story'); as e) {
+                  <span class="text-error">{{ e }}</span>
+                } @else {
+                  <span></span>
+                }
+                <span [class.text-error]="storyLength() > limits.storyMax">{{ storyLength() }} / {{ limits.storyMax }}</span>
+              </p>
+            </fieldset>
+          </div>
+        }
+
+        <!-- ==================================================== 2. INGREDIENTS -->
+        @case (1) {
+          <div class="flex flex-col gap-4">
+            <div>
+              <h2 class="text-lg font-bold">Ingredients</h2>
+              <p class="text-sm text-base-content/60">
+                Choose from the list. Leave the quantity empty for "to taste" (e.g. salt).
+              </p>
+            </div>
+
+            <div class="flex flex-col gap-3" formArrayName="ingredients">
+              @for (row of ingredientsArray.controls; track row; let i = $index) {
+                <div class="grid grid-cols-12 items-start gap-2 rounded-box bg-base-200/60 p-3" [formGroupName]="i">
+                  <div class="col-span-12 sm:col-span-6">
+                    <label class="sr-only" [for]="'ingredient-' + i">Ingredient {{ i + 1 }}</label>
+                    <select class="select w-full" [id]="'ingredient-' + i" formControlName="ingredientId"
+                      [class.select-error]="ingredientError(i, 'ingredientId')">
+                      <option [ngValue]="null" disabled>Choose an ingredient…</option>
+                      @for (group of ingredientGroups(); track group.category) {
+                        <optgroup [label]="group.category">
+                          @for (opt of group.items; track opt.id) {
+                            <option [ngValue]="opt.id" [disabled]="isTakenByOtherRow(opt.id, i)">{{ opt.name }}</option>
+                          }
+                        </optgroup>
+                      }
+                    </select>
+                    @if (ingredientError(i, 'ingredientId'); as e) {
+                      <p class="mt-1 text-xs text-error">{{ e }}</p>
+                    }
+                  </div>
+
+                  <div class="col-span-5 sm:col-span-3">
+                    <label class="sr-only" [for]="'quantity-' + i">Quantity</label>
+                    <input type="number" class="input w-full" [id]="'quantity-' + i" formControlName="quantity"
+                      min="0" step="any" placeholder="to taste" [class.input-error]="ingredientError(i, 'quantity')" />
+                    @if (ingredientError(i, 'quantity'); as e) {
+                      <p class="mt-1 text-xs text-error">{{ e }}</p>
+                    }
+                  </div>
+
+                  <div class="col-span-5 sm:col-span-2">
+                    <label class="sr-only" [for]="'unit-' + i">Unit</label>
+                    <select class="select w-full" [id]="'unit-' + i" formControlName="unit"
+                      [class.select-error]="ingredientError(i, 'unit')">
+                      <option [ngValue]="null" disabled>Unit</option>
+                      @for (u of units; track u.value) {
+                        <option [ngValue]="u.value">{{ u.label }}</option>
+                      }
+                    </select>
+                    @if (ingredientError(i, 'unit'); as e) {
+                      <p class="mt-1 text-xs text-error">{{ e }}</p>
+                    }
+                  </div>
+
+                  <div class="col-span-2 flex justify-end sm:col-span-1">
+                    <button type="button" class="btn btn-ghost btn-square text-error" (click)="removeIngredient(i)"
+                      [attr.aria-label]="'Remove ingredient ' + (i + 1)" title="Remove">✕</button>
+                  </div>
+                </div>
+              }
+            </div>
+
+            @if (listError('ingredients'); as e) {
+              <p class="text-sm text-error" role="alert">{{ e }}</p>
+            }
+
+            <button type="button" class="btn btn-outline btn-primary btn-sm self-start" (click)="addIngredient()"
+              [disabled]="ingredientsArray.length >= limits.ingredientsMax">
+              + Add ingredient
+            </button>
+
+            <!-- allergens are detected from the chosen ingredients -->
+            <div class="rounded-box border p-4" [class]="detectedAllergens().length ? 'border-warning/50 bg-warning/10' : 'border-base-300'"
+              aria-live="polite">
+              <p class="mb-2 text-sm font-semibold">Allergens (detected automatically)</p>
+              @if (detectedAllergens().length) {
+                <div class="flex flex-wrap gap-2">
+                  @for (a of detectedAllergens(); track a) {
+                    <span class="badge badge-warning">{{ a }}</span>
+                  }
+                </div>
+              } @else if (hasChosenIngredient()) {
+                <p class="text-sm text-base-content/60">No allergens in the chosen ingredients.</p>
+              } @else {
+                <p class="text-sm text-base-content/60">Choose ingredients and their allergens will appear here.</p>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- ============================================== 3. PREPARATION STEPS -->
+        @case (2) {
+          <div class="flex flex-col gap-4">
+            <div>
+              <h2 class="text-lg font-bold">Preparation steps</h2>
+              <p class="text-sm text-base-content/60">
+                The duration is required for steps that use heat (cooking, baking, frying…).
+              </p>
+            </div>
+
+            <ol class="flex flex-col gap-4" formArrayName="steps">
+              @for (row of stepsArray.controls; track row; let i = $index; let first = $first; let last = $last) {
+                <li class="rounded-box border border-base-300 p-4" [formGroupName]="i">
+                  <div class="mb-2 flex items-center justify-between gap-2">
+                    <span class="badge badge-primary">Step {{ i + 1 }}</span>
+                    <div class="flex gap-1">
+                      <button type="button" class="btn btn-ghost btn-xs" (click)="moveStep(i, -1)" [disabled]="first"
+                        [attr.aria-label]="'Move step ' + (i + 1) + ' up'" title="Move up">↑</button>
+                      <button type="button" class="btn btn-ghost btn-xs" (click)="moveStep(i, 1)" [disabled]="last"
+                        [attr.aria-label]="'Move step ' + (i + 1) + ' down'" title="Move down">↓</button>
+                      <button type="button" class="btn btn-ghost btn-xs text-error" (click)="removeStep(i)"
+                        [attr.aria-label]="'Remove step ' + (i + 1)" title="Remove">✕</button>
+                    </div>
+                  </div>
+
+                  <div class="grid gap-x-4 sm:grid-cols-4">
+                    <fieldset class="fieldset sm:col-span-4">
+                      <legend class="fieldset-legend">Title <span class="text-error">*</span></legend>
+                      <input class="input w-full" formControlName="title" [attr.maxlength]="limits.stepTitleMax"
+                        placeholder="e.g. Prepare the dough" [class.input-error]="stepError(i, 'title')" />
+                      @if (stepError(i, 'title'); as e) {
+                        <p class="label text-error">{{ e }}</p>
+                      }
+                    </fieldset>
+
+                    <fieldset class="fieldset sm:col-span-3">
+                      <legend class="fieldset-legend">Type <span class="text-error">*</span></legend>
+                      <select class="select w-full" formControlName="preparationType"
+                        [class.select-error]="stepError(i, 'preparationType')">
+                        <option [ngValue]="null" disabled>Choose…</option>
+                        @for (t of preparationTypes; track t.value) {
+                          <option [ngValue]="t.value">{{ t.label }}</option>
+                        }
+                      </select>
+                      @if (stepError(i, 'preparationType'); as e) {
+                        <p class="label text-error">{{ e }}</p>
+                      }
+                    </fieldset>
+
+                    <fieldset class="fieldset">
+                      <legend class="fieldset-legend">
+                        Duration (min)
+                        @if (needsDuration(i)) {
+                          <span class="text-error">*</span>
+                        } @else {
+                          <span class="font-normal text-base-content/60">(optional)</span>
+                        }
+                      </legend>
+                      <input type="number" class="input w-full" formControlName="duration" min="1"
+                        [max]="limits.stepDurationMax" step="1" [class.input-error]="stepError(i, 'duration')" />
+                      @if (stepError(i, 'duration'); as e) {
+                        <p class="label whitespace-normal text-error">{{ e }}</p>
+                      }
+                    </fieldset>
+
+                    <fieldset class="fieldset sm:col-span-4">
+                      <legend class="fieldset-legend">Description <span class="font-normal text-base-content/60">(optional)</span></legend>
+                      <textarea class="textarea h-24 w-full" formControlName="description"
+                        placeholder="What exactly needs to be done?"
+                        [class.textarea-error]="stepError(i, 'description')"></textarea>
+                      @if (stepError(i, 'description'); as e) {
+                        <p class="label text-error">{{ e }}</p>
+                      }
+                    </fieldset>
+                  </div>
+                </li>
+              }
+            </ol>
+
+            @if (listError('steps'); as e) {
+              <p class="text-sm text-error" role="alert">{{ e }}</p>
+            }
+
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <button type="button" class="btn btn-outline btn-primary btn-sm" (click)="addStep()"
+                [disabled]="stepsArray.length >= limits.stepsMax">
+                + Add step
+              </button>
+              @if (stepsTotalMinutes() > 0) {
+                <span class="text-sm text-base-content/60">
+                  Steps add up to {{ stepsTotalMinutes() }} min
+                  @if (basic.controls.totalTime.value; as total) {
+                    (preparation time: {{ total }} min)
+                  }
+                </span>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- ================================================ 4. MEDIA & ORIGIN -->
+        @case (3) {
+          <div class="flex flex-col gap-8">
+            <!-- main photo -->
+            <div>
+              <h2 class="text-lg font-bold">Main photo <span class="text-error">*</span></h2>
+              <p class="mb-3 text-sm text-base-content/60">Shown on the recipe card. JPG, PNG or WebP, up to 5 MB.</p>
+              @if (mainPhoto(); as photo) {
+                <div class="relative overflow-hidden rounded-box border border-base-300">
+                  <img [src]="photo.url" alt="Main photo preview" class="aspect-video w-full object-cover" />
+                  <button type="button" class="btn btn-sm absolute right-2 top-2" (click)="removeMainPhoto()">Change</button>
+                </div>
+              } @else {
+                <app-file-drop-zone label="Main photo" [accept]="photoAccept" hint="JPG, PNG or WebP, up to 5 MB"
+                  [invalid]="mediaTouched() || !!mainPhotoError()" (filesSelected)="onMainPhoto($event)" />
+              }
+              @if (mainPhotoError(); as e) {
+                <p class="mt-2 text-sm text-error" role="alert">{{ e }}</p>
+              } @else if (mediaTouched() && !mainPhoto()) {
+                <p class="mt-2 text-sm text-error" role="alert">Add a main photo of the recipe.</p>
+              }
+            </div>
+
+            <!-- additional photos -->
+            <div>
+              <h2 class="text-lg font-bold">
+                More photos <span class="text-sm font-normal text-base-content/60">(optional, up to {{ limits.additionalPhotosMax }})</span>
+              </h2>
+              @if (photos().length) {
+                <ul class="my-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  @for (p of photos(); track p.url; let i = $index) {
+                    <li class="relative">
+                      <img [src]="p.url" [alt]="'Additional photo ' + (i + 1)"
+                        class="aspect-square w-full rounded-box border border-base-300 object-cover" />
+                      <button type="button" class="btn btn-circle btn-xs absolute right-1 top-1" (click)="removePhoto(i)"
+                        [attr.aria-label]="'Remove photo ' + (i + 1)">✕</button>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (photos().length < limits.additionalPhotosMax) {
+                <app-file-drop-zone label="Additional photos" [accept]="photoAccept" [multiple]="true"
+                  [hint]="photos().length + ' / ' + limits.additionalPhotosMax + ' added'"
+                  (filesSelected)="onPhotos($event)" />
+              }
+              @if (photosError(); as e) {
+                <p class="mt-2 text-sm text-error" role="alert">{{ e }}</p>
+              }
+            </div>
+
+            <!-- video -->
+            <div>
+              <h2 class="text-lg font-bold">Video <span class="text-sm font-normal text-base-content/60">(optional)</span></h2>
+              @if (video(); as v) {
+                <div class="mt-3 flex flex-col gap-2">
+                  <video [src]="v.url" controls class="max-h-72 w-full rounded-box bg-black"></video>
+                  <div class="flex items-center justify-between text-sm">
+                    <span class="truncate text-base-content/70">{{ v.file.name }} · {{ fileSize(v.file.size) }}</span>
+                    <button type="button" class="btn btn-ghost btn-sm text-error" (click)="removeVideo()">Remove</button>
+                  </div>
+                </div>
+              } @else {
+                <app-file-drop-zone class="mt-3 block" label="Video" [accept]="videoAccept" hint="MP4 or WebM, up to 50 MB"
+                  (filesSelected)="onVideo($event)" />
+              }
+              @if (videoError(); as e) {
+                <p class="mt-2 text-sm text-error" role="alert">{{ e }}</p>
+              }
+            </div>
+
+            <!-- origin -->
+            <div formGroupName="origin">
+              <h2 class="text-lg font-bold">Origin <span class="text-sm font-normal text-base-content/60">(optional)</span></h2>
+              <p class="mb-3 text-sm text-base-content/60">
+                Where does the recipe come from? It will be shown on the map.
+              </p>
+              <div class="grid gap-x-4 sm:grid-cols-3">
+                <fieldset class="fieldset">
+                  <legend class="fieldset-legend">Country</legend>
+                  <input class="input w-full" formControlName="country" placeholder="e.g. Italy"
+                    [attr.maxlength]="limits.originMax" autocomplete="off" />
+                </fieldset>
+                <fieldset class="fieldset">
+                  <legend class="fieldset-legend">Region</legend>
+                  <input class="input w-full" formControlName="region" placeholder="e.g. Emilia-Romagna"
+                    [attr.maxlength]="limits.originMax" autocomplete="off" />
+                </fieldset>
+                <fieldset class="fieldset">
+                  <legend class="fieldset-legend">City</legend>
+                  <input class="input w-full" formControlName="city" placeholder="e.g. Bologna"
+                    [attr.maxlength]="limits.originMax" autocomplete="off" />
+                </fieldset>
+              </div>
+
+              <div class="mt-2 flex flex-wrap items-center gap-3">
+                <button type="button" class="btn btn-outline btn-sm" (click)="findLocation()"
+                  [disabled]="locating() || !hasOriginText()">
+                  @if (locating()) {
+                    <span class="loading loading-spinner loading-xs"></span>
+                  }
+                  Find on map
+                </button>
+                @if (coordinates(); as c) {
+                  <span class="text-sm text-success">
+                    📍 {{ c.lat.toFixed(4) }}, {{ c.lon.toFixed(4) }}
+                    <a class="link ml-1" [href]="mapLink(c.lat, c.lon)" target="_blank" rel="noopener">view map</a>
+                  </span>
+                  <button type="button" class="btn btn-ghost btn-xs" (click)="clearLocation()">Clear</button>
+                } @else if (hasOriginText()) {
+                  <span class="text-xs text-base-content/60">
+                    If you don't pick a place, it will be looked up when you publish.
+                  </span>
+                }
+              </div>
+
+              @if (locationError(); as e) {
+                <p class="mt-2 text-sm text-warning" role="alert">{{ e }}</p>
+              }
+              @if (locationResults()?.length) {
+                <div class="mt-3 rounded-box border border-base-300">
+                  <p class="border-b border-base-300 px-3 py-2 text-sm font-semibold">Choose the right place:</p>
+                  <ul class="menu w-full">
+                    @for (r of locationResults(); track r.displayName + r.latitude) {
+                      <li>
+                        <button type="button" class="whitespace-normal text-left" (click)="chooseLocation(r)">
+                          {{ r.displayName }}
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      }
+
+      <!-- ============================================================ footer -->
+      @if (saveError(); as e) {
+        <div role="alert" class="alert alert-error alert-soft mt-6">{{ e }}</div>
+      }
+      @if (uploadProgress() !== null) {
+        <div class="mt-6 flex items-center gap-3" aria-live="polite">
+          <progress class="progress progress-primary w-full" [value]="uploadProgress()" max="100"></progress>
+          <span class="w-12 text-right text-sm">{{ uploadProgress() }}%</span>
+        </div>
+      }
+
+      <div class="mt-8 flex items-center justify-between gap-2 border-t border-base-300 pt-4">
+        @if (current() > 0) {
+          <button type="button" class="btn btn-ghost" (click)="back()" [disabled]="saving()">← Back</button>
+        } @else {
+          <a routerLink="/recipes" class="btn btn-ghost">Cancel</a>
+        }
+        @if (current() < sections.length - 1) {
+          <button type="submit" class="btn btn-primary">Next: {{ sections[current() + 1] }} →</button>
+        } @else {
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            @if (saving()) {
+              <span class="loading loading-spinner loading-sm"></span>
+            }
+            Publish recipe
+          </button>
+        }
+      </div>
+    </form>
+  }
+</section>
