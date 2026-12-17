@@ -120,7 +120,7 @@ public class RecipeService {
         return recipes.findAllByAuthorUsernameOrderByCreatedAtDesc(username).stream()
                 .map(r -> new RecipeSummaryDto(r.getId(), r.getTitle(),
                         r.getMainPhoto() == null ? null : r.getMainPhoto().getUrl(),
-                        r.getTotalTime(), r.getServings(), r.getCalories(), 0.0))
+                        r.getTotalTime(), r.getServings(), r.getCalories(), null))
                 .toList();
     }
 
@@ -150,6 +150,7 @@ public class RecipeService {
         List<String> files = new ArrayList<>();
         if (recipe.getMainPhoto() != null) files.add(fileName(recipe.getMainPhoto().getUrl()));
         recipe.getAdditionalPhotos().forEach(photo -> files.add(fileName(photo.getUrl())));
+        recipe.getSteps().forEach(step -> step.getPhotos().forEach(photo -> files.add(fileName(photo.getUrl()))));
         if (recipe.getVideoUrl() != null) files.add(fileName(recipe.getVideoUrl()));
         recipes.delete(recipe);
         // File removal happens after the database transaction commits.
