@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+// A user's report of inappropriate content ("report" in the user interface).
 @Entity
 @Table(name = "complaints")
 @Getter
@@ -29,8 +30,20 @@ public class Complaint {
     @Column(nullable = false)
     private Long targetId;
 
-    @Column(nullable = false, columnDefinition = "TEXT")
-    private String reason;
+    // copy of the recipe title, so the complaint stays readable after the recipe is deleted
+    @Column(nullable = false)
+    private String targetTitle;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private ComplaintReason reason;
+
+    @Column(columnDefinition = "TEXT")
+    private String explanation;
+
+    // the reporter also marked the content's image as inappropriate
+    @Column(nullable = false)
+    private boolean imageReported = false;
 
     @Column(nullable = false)
     private LocalDateTime dateTime = LocalDateTime.now();
@@ -38,4 +51,11 @@ public class Complaint {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private ComplaintStatus status = ComplaintStatus.NEW;
+
+    // when it was accepted, rejected or withdrawn
+    private LocalDateTime statusChangedAt;
+
+    public boolean isNew() {
+        return status == ComplaintStatus.NEW;
+    }
 }
