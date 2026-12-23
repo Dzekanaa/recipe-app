@@ -136,6 +136,8 @@ export class NotificationsPageComponent {
     switch (n.type) {
       case 'CATEGORY_REQUEST_SUBMITTED':
         return this.auth.isAdmin() ? '/admin/category-requests' : null;
+      case 'COMPLAINT_DECISION':
+        return '/profile/reports';
       default:
         return null;
     }
