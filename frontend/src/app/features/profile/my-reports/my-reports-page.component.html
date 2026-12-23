@@ -1,0 +1,90 @@
+<section class="mx-auto flex max-w-3xl flex-col gap-4 px-4 py-8">
+  <header>
+    <a routerLink="/profile" class="link link-hover mb-4 inline-flex items-center gap-1 text-sm text-base-content/70">
+      ← Back to profile
+    </a>
+    <h1 class="text-2xl font-bold text-primary">My reports</h1>
+    <p class="mt-1 text-sm text-base-content/70">
+      Content you have reported to the administrators. You can withdraw a report while it is still new.
+    </p>
+  </header>
+
+  @if (error(); as e) {
+    <div role="alert" class="alert alert-error alert-soft">
+      <span>{{ e }}</span>
+      <button type="button" class="btn btn-sm" (click)="reload()">Try again</button>
+    </div>
+  }
+
+  <div class="relative min-h-24">
+    <ul class="flex flex-col gap-3">
+      @for (c of result()?.content ?? []; track c.id) {
+        <li class="flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-4 shadow-sm">
+          <div class="flex items-start justify-between gap-3">
+            <h2 class="min-w-0 font-semibold break-words">
+              @if (c.targetExists) {
+                <a [routerLink]="['/recipes', c.targetId]" class="link link-hover">{{ c.targetTitle }}</a>
+              } @else {
+                {{ c.targetTitle }}
+                <span class="text-sm font-normal text-base-content/60">(deleted)</span>
+              }
+            </h2>
+            <span class="badge badge-soft shrink-0" [class]="badgeClass[c.status]">{{ statusLabels[c.status] }}</span>
+          </div>
+
+          <p class="text-sm"><span class="text-base-content/60">Reason:</span> {{ reasonLabel(c.reason) }}</p>
+          @if (c.imageReported) {
+            <p class="text-sm text-base-content/70">Inappropriate image reported</p>
+          }
+          @if (c.explanation) {
+            <p class="text-sm break-words whitespace-pre-line text-base-content/70">{{ c.explanation }}</p>
+          }
+
+          <div class="flex min-h-8 flex-wrap items-center justify-between gap-3">
+            <p class="text-xs text-base-content/60">
+              Reported by {{ c.reporterUsername }} on {{ c.createdAt | date: 'd MMM y, HH:mm' }}
+              @if (c.statusChangedAt) {
+                · {{ statusLabels[c.status] }} {{ c.statusChangedAt | date: 'd MMM y, HH:mm' }}
+              }
+            </p>
+            @if (c.status === 'NEW') {
+              <button type="button" class="btn btn-outline btn-error btn-sm" [disabled]="withdrawingId() !== null"
+                (click)="withdraw(c)">
+                @if (withdrawingId() === c.id) {
+                  <span class="loading loading-spinner loading-xs"></span>
+                }
+                Withdraw report
+              </button>
+            }
+          </div>
+        </li>
+      } @empty {
+        @if (!loading() && !error()) {
+          <li class="rounded-box border border-base-300 bg-base-100 py-10 text-center text-base-content/60">
+            You have not reported anything.
+          </li>
+        }
+      }
+    </ul>
+
+    @if (loading()) {
+      <div class="absolute inset-0 flex items-center justify-center bg-base-100/60">
+        <span class="loading loading-spinner loading-md" aria-label="Loading"></span>
+      </div>
+    }
+  </div>
+
+  @if (result(); as r) {
+    @if (r.totalPages > 1) {
+      <div class="join self-center">
+        <button type="button" class="join-item btn btn-sm" aria-label="Previous page"
+          [disabled]="r.page === 0" (click)="page.set(r.page - 1)">«</button>
+        <span class="join-item btn btn-sm pointer-events-none">Page {{ r.page + 1 }} of {{ r.totalPages }}</span>
+        <button type="button" class="join-item btn btn-sm" aria-label="Next page"
+          [disabled]="r.page >= r.totalPages - 1" (click)="page.set(r.page + 1)">»</button>
+      </div>
+    }
+  }
+</section>
+
+<app-toast-container />
