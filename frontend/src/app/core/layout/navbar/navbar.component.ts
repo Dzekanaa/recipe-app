@@ -14,22 +14,25 @@ import { ProfileService } from '../../../features/profile/profile.service';
   template: `
     <header class="">
       <nav class="navbar border-bottom border-base-300 bg-base-100 px-12 shadow-sm" style="border-bottom-width: 1.5px;">
-        <div class="navbar-start gap-8">
+        <div class="navbar-start w-auto flex-1 gap-8">
           <a routerLink="/home" aria-label="Slop & Fries home">
             <img src="logo.svg" alt="Slop & Fries logo" class="h-10 w-10" />
           </a>
 
           <ul class="hidden gap-6 md:flex">
             @for (link of links; track link.path) {
-              <li>
-                <a
-                  [routerLink]="link.path"
-                  routerLinkActive="opacity-100"
-                  class="font-bold text-basecontent opacity-50 hover:opacity-100"
-                >
-                  {{ link.label }}
-                </a>
-              </li>
+              @if (!link.authOnly || auth.isLoggedIn()) {
+                <li>
+                  <a
+                    [routerLink]="link.path"
+                    routerLinkActive="opacity-100"
+                    [routerLinkActiveOptions]="{ exact: !!link.exact }"
+                    class="font-bold text-basecontent opacity-50 hover:opacity-100"
+                  >
+                    {{ link.label }}
+                  </a>
+                </li>
+              }
             }
             @if (auth.isAdmin()) {
               <li>
@@ -45,12 +48,8 @@ import { ProfileService } from '../../../features/profile/profile.service';
           </ul>
         </div>
 
-        <div class="navbar-end gap-3">
+        <div class="navbar-end w-auto gap-3">
           @if (auth.isLoggedIn()) {
-            <a routerLink="/recipes/mine" routerLinkActive="text-primary" class="btn btn-ghost btn-sm">My recipes</a>
-            <a routerLink="/recipes/new" class="btn btn-primary btn-sm" title="Share a new recipe">
-              <span aria-hidden="true">+</span> New recipe
-            </a>
             <a
               routerLink="/notifications"
               routerLinkActive="text-primary"
@@ -86,7 +85,6 @@ import { ProfileService } from '../../../features/profile/profile.service';
                 </span>
               }
             </a>
-            <button type="button" class="btn btn-outline btn-primary btn-sm" (click)="signOut()">Sign out</button>
           } @else {
             <a routerLink="/auth/login" class="btn btn-outline btn-primary btn-sm">Sign in</a>
             <a routerLink="/auth/register" class="btn btn-primary btn-sm">Register</a>
@@ -129,18 +127,12 @@ export class NavbarComponent {
     return this.auth.getUsername()?.charAt(0).toUpperCase() ?? '?';
   }
 
-  protected readonly links = [
-    { label: 'Home', path: '/home' },
-    { label: 'Favorite Recipes', path: '/recipes' },
-    { label: 'Pantry', path: '/pantry' },
-    { label: 'Shopping lists', path: '/shopping-lists' },
-    { label: 'Help', path: '/help' },
-  ];
-
-  protected signOut(): void {
-    this.auth.logout();
-    this.profiles.clearCurrent();
-    this.notifications.clear();
-    this.router.navigate(['/auth/login']);
-  }
+  protected readonly links: { label: string; path: string; exact?: boolean; authOnly?: boolean }[] = [
+  { label: 'Home', path: '/home' },
+  { label: 'My recipes', path: '/recipes/mine', authOnly: true },
+  { label: 'Favorite Recipes', path: '/recipes', exact: true },
+  { label: 'Pantry', path: '/pantry' },
+  { label: 'Shopping lists', path: '/shopping-lists' },
+  { label: 'Help', path: '/help' },
+];
 }
