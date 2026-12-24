@@ -32,6 +32,7 @@
               </button>
             </th>
           }
+          <th class="text-right">Actions</th>
         </tr>
       </thead>
       <tbody>
@@ -42,11 +43,14 @@
             <td>{{ c.reporterUsername }}</td>
             <td>{{ reasonLabel(c.reason) }}</td>
             <td><span class="badge badge-soft" [class]="badgeClass[c.status]">{{ statusLabels[c.status] }}</span></td>
+            <td class="text-right">
+              <a class="btn btn-sm btn-outline whitespace-nowrap" [routerLink]="['/admin/reports', c.id]">View report</a>
+            </td>
           </tr>
         } @empty {
           @if (!loading() && !loadError()) {
             <tr>
-              <td colspan="5" class="py-10 text-center text-base-content/60">No reports.</td>
+              <td colspan="6" class="py-10 text-center text-base-content/60">No reports.</td>
             </tr>
           }
         }

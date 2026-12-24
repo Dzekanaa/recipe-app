@@ -112,6 +112,11 @@ public class ComplaintService {
                 .map(this::toDto));
     }
 
+    @Transactional(readOnly = true)
+    public ComplaintDto adminGet(Long id) {
+        return toDto(existing(id));
+    }
+
     @Transactional
     public ComplaintDto accept(Long id) {
         return decide(id, ComplaintStatus.ACCEPTED, "accepted");
@@ -125,13 +130,17 @@ public class ComplaintService {
     // ---------------------------------------------------------------- helpers
 
     private ComplaintDto decide(Long id, ComplaintStatus status, String decision) {
-        Complaint complaint = complaints.findById(id).orElseThrow(() -> new ResponseStatusException(
-                HttpStatus.NOT_FOUND, "Report with id " + id + " does not exist."));
+        Complaint complaint = existing(id);
         changeStatus(complaint, status);
         notifications.send(complaint.getReporter(), NotificationType.COMPLAINT_DECISION,
                 "Your report of the recipe \"" + complaint.getTargetTitle() + "\" was " + decision + ".",
                 complaint.getId());
         return toDto(complaint);
+    }
+
+    private Complaint existing(Long id) {
+        return complaints.findById(id).orElseThrow(() -> new ResponseStatusException(
+                HttpStatus.NOT_FOUND, "Report with id " + id + " does not exist."));
     }
 
     private static void changeStatus(Complaint complaint, ComplaintStatus status) {

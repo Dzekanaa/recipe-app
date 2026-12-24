@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 
 //   GET  /api/admin/complaints?view=ACTIVE&search=&sort=date&direction=desc&page=0&size=10
 //        view: ACTIVE or PROCESSED, sort: date, recipe, reporter, reason or status
+//   GET  /api/admin/complaints/{id}
 @RestController
 @RequestMapping("/api/admin/complaints")
 @PreAuthorize("hasRole('ADMIN')")
@@ -26,5 +27,10 @@ public class AdminComplaintController {
                                            @RequestParam(defaultValue = "0") int page,
                                            @RequestParam(defaultValue = "10") int size) {
         return complaints.adminList(view, search, sort, "asc".equalsIgnoreCase(direction), page, size);
+    }
+
+    @GetMapping("/{id}")
+    public ComplaintDto get(@PathVariable Long id) {
+        return complaints.adminGet(id);
     }
 }

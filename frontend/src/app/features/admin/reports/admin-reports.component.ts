@@ -1,6 +1,7 @@
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
+import { RouterLink } from '@angular/router';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { apiErrorMessage } from '../../../core/api';
 import {
@@ -15,7 +16,7 @@ import { AdminComplaintService, ComplaintSort, ComplaintView } from '../admin-co
 // /admin/reports: active and processed reports
 @Component({
   selector: 'app-admin-reports',
-  imports: [DatePipe],
+  imports: [DatePipe, RouterLink],
   templateUrl: './admin-reports.component.html',
 })
 export class AdminReportsComponent {

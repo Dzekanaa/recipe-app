@@ -1,0 +1,72 @@
+<div class="flex flex-col gap-4">
+  <a routerLink="/admin/reports" class="link link-hover text-sm">← Back to reports</a>
+
+  @if (error(); as e) {
+    <div role="alert" class="alert alert-error alert-soft">
+      <span>{{ e }}</span>
+      <button type="button" class="btn btn-sm" (click)="load()">Try again</button>
+    </div>
+  }
+
+  @if (report(); as c) {
+    <section class="flex flex-col gap-2 rounded-box border border-base-300 bg-base-100 p-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <h2 class="text-xl font-bold">Report #{{ c.id }}</h2>
+        <span class="badge badge-soft">{{ statusLabels[c.status] }}</span>
+      </div>
+      <p>Reported by <strong>{{ c.reporterUsername }}</strong> on {{ c.createdAt | date: 'd MMM y, HH:mm' }}</p>
+      <p>Reason: {{ reasonLabel(c.reason) }}</p>
+      @if (c.imageReported) {
+        <p class="text-warning">The image was also reported as inappropriate.</p>
+      }
+      @if (c.explanation) {
+        <p class="whitespace-pre-line break-words">{{ c.explanation }}</p>
+      }
+      @if (c.statusChangedAt) {
+        <p class="text-sm text-base-content/70">
+          {{ statusLabels[c.status] }} on {{ c.statusChangedAt | date: 'd MMM y, HH:mm' }}
+        </p>
+      }
+    </section>
+
+    <section class="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4">
+      <h2 class="text-xl font-bold break-words">Reported recipe: {{ c.targetTitle }}</h2>
+      @if (!c.targetExists) {
+        <p class="text-base-content/70">This recipe has been deleted.</p>
+      } @else if (recipeError()) {
+        <div role="alert" class="alert alert-error alert-soft">{{ recipeError() }}</div>
+      } @else if (recipe(); as r) {
+        <p class="text-sm">Author: {{ r.author?.username ?? 'unknown' }}</p>
+        <a class="link link-primary text-sm" [routerLink]="['/recipes', r.id]">Open the recipe page</a>
+        <div class="flex flex-wrap gap-3">
+          @if (r.mainPhotoUrl) {
+            <img [src]="fileUrl(r.mainPhotoUrl)" [alt]="r.title" class="max-h-64 rounded-box object-cover" />
+          }
+          @for (url of r.photoUrls; track url) {
+            <img [src]="fileUrl(url)" [alt]="r.title" class="max-h-64 rounded-box object-cover" />
+          }
+        </div>
+        @if (r.videoUrl) {
+          <video controls class="max-h-96 w-full" [src]="fileUrl(r.videoUrl)"></video>
+        }
+        @if (r.story) {
+          <p class="whitespace-pre-line break-words">{{ r.story }}</p>
+        }
+        <h3 class="font-bold">Ingredients</h3>
+        <ul class="list-disc pl-6">
+          @for (i of r.ingredients; track i.ingredientId) {
+            <li>{{ i.name }}: {{ i.quantity ?? 'to taste' }} {{ i.unit }}</li>
+          }
+        </ul>
+        <h3 class="font-bold">Preparation</h3>
+        <ol class="list-decimal pl-6">
+          @for (s of r.steps; track s.stepNumber) {
+            <li class="break-words"><strong>{{ s.title }}</strong> {{ s.description }}</li>
+          }
+        </ol>
+      } @else {
+        <span class="loading loading-spinner loading-md" aria-label="Loading"></span>
+      }
+    </section>
+  }
+</div>

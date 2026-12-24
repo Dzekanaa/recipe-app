@@ -29,4 +29,8 @@ export class AdminComplaintService {
       params: new HttpParams({ fromObject: { ...query } }),
     });
   }
+
+  get(id: number): Observable<Complaint> {
+    return this.http.get<Complaint>(`${this.url}/${id}`);
+  }
 }
