@@ -40,6 +40,12 @@
             <p class="text-sm break-words whitespace-pre-line text-base-content/70">{{ c.explanation }}</p>
           }
 
+          @if (c.decisionReason) {
+            <p class="text-sm break-words whitespace-pre-line">
+              <span class="text-base-content/60">Administrator's answer:</span> {{ c.decisionReason }}
+            </p>
+          }
+
           <div class="flex min-h-8 flex-wrap items-center justify-between gap-3">
             <p class="text-xs text-base-content/60">
               Reported by {{ c.reporterUsername }} on {{ c.createdAt | date: 'd MMM y, HH:mm' }}

@@ -193,7 +193,7 @@ class ComplaintServiceTests {
         assertThat(dto.decisionReason()).isEqualTo("Not justified.");
         assertThat(dto.status()).isEqualTo(ComplaintStatus.REJECTED);
         verify(notifications).send(eq(ana), eq(NotificationType.COMPLAINT_DECISION),
-                contains("rejected"), eq(10L));
+                contains("Reason: Not justified."), eq(10L));
     }
 
     @Test

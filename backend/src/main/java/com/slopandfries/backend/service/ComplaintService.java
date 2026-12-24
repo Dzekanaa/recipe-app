@@ -120,14 +120,14 @@ public class ComplaintService {
 
     @Transactional
     public ComplaintDto accept(Long id, boolean removeContent) {
-        ComplaintDto accepted = decide(id, ComplaintStatus.ACCEPTED, "accepted");
+        ComplaintDto accepted = decide(id, ComplaintStatus.ACCEPTED, "accepted", null, removeContent);
         if (!removeContent || accepted.type() != ComplaintType.RECIPE) {
             return accepted;
         }
         // other open reports of the same recipe are settled by removing it
         complaints.findByTypeAndTargetIdAndStatus(accepted.type(), accepted.targetId(), ComplaintStatus.NEW).stream()
                 .filter(other -> !other.getId().equals(id))
-                .forEach(other -> decide(other.getId(), ComplaintStatus.ACCEPTED, "accepted"));
+                .forEach(other -> decide(other.getId(), ComplaintStatus.ACCEPTED, "accepted", null, true));
         recipeService.deleteAsAdmin(accepted.targetId());
         return toDto(existing(id));
     }
@@ -137,20 +137,19 @@ public class ComplaintService {
         if (reason == null || reason.isBlank()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter why the report is rejected.");
         }
-        // decide() checks that the report is still NEW; the reason is saved in the same transaction
-        decide(id, ComplaintStatus.REJECTED, "rejected");
-        Complaint complaint = existing(id);
-        complaint.setDecisionReason(reason.trim());
-        return toDto(complaint);
+        return decide(id, ComplaintStatus.REJECTED, "rejected", reason.trim(), false);
     }
 
     // ---------------------------------------------------------------- helpers
 
-    private ComplaintDto decide(Long id, ComplaintStatus status, String decision) {
+    private ComplaintDto decide(Long id, ComplaintStatus status, String decision,
+                                String reason, boolean removed) {
         Complaint complaint = existing(id);
         changeStatus(complaint, status);
+        complaint.setDecisionReason(reason);
+        String details = reason != null ? " Reason: " + reason : removed ? " The recipe was removed." : "";
         notifications.send(complaint.getReporter(), NotificationType.COMPLAINT_DECISION,
-                "Your report of the recipe \"" + complaint.getTargetTitle() + "\" was " + decision + ".",
+                "Your report of the recipe \"" + complaint.getTargetTitle() + "\" was " + decision + "." + details,
                 complaint.getId());
         return toDto(complaint);
     }
