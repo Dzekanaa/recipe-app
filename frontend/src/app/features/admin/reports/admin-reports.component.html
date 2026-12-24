@@ -1,0 +1,53 @@
+<div class="flex flex-col gap-4">
+  <div role="tablist" class="tabs tabs-box w-fit">
+    @for (v of views; track v.value) {
+      <button type="button" role="tab" class="tab" [class.tab-active]="view() === v.value" (click)="setView(v.value)">
+        {{ v.label }}
+      </button>
+    }
+  </div>
+
+  @if (loadError(); as err) {
+    <div role="alert" class="alert alert-error alert-soft">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-sm" (click)="reload()">Try again</button>
+    </div>
+  }
+
+  <div class="relative overflow-x-auto rounded-box border border-base-300 bg-base-100">
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Date</th>
+          <th>Recipe</th>
+          <th>Reported by</th>
+          <th>Reason</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of result()?.content ?? []; track c.id) {
+          <tr class="hover:bg-base-200">
+            <td class="whitespace-nowrap">{{ c.createdAt | date: 'd MMM y, HH:mm' }}</td>
+            <td class="font-medium">{{ c.targetTitle }}</td>
+            <td>{{ c.reporterUsername }}</td>
+            <td>{{ reasonLabel(c.reason) }}</td>
+            <td><span class="badge badge-soft" [class]="badgeClass[c.status]">{{ statusLabels[c.status] }}</span></td>
+          </tr>
+        } @empty {
+          @if (!loading() && !loadError()) {
+            <tr>
+              <td colspan="5" class="py-10 text-center text-base-content/60">No reports.</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    @if (loading()) {
+      <div class="absolute inset-0 flex min-h-24 items-center justify-center bg-base-100/60">
+        <span class="loading loading-spinner loading-md" aria-label="Loading"></span>
+      </div>
+    }
+  </div>
+</div>

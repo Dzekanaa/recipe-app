@@ -6,6 +6,7 @@ import com.slopandfries.backend.dto.PageResponse;
 import com.slopandfries.backend.model.Complaint;
 import com.slopandfries.backend.model.ComplaintStatus;
 import com.slopandfries.backend.model.ComplaintType;
+import com.slopandfries.backend.model.ComplaintView;
 import com.slopandfries.backend.model.NotificationType;
 import com.slopandfries.backend.model.Recipe;
 import com.slopandfries.backend.model.User;
@@ -87,7 +88,13 @@ public class ComplaintService {
     }
 
     // ------------------------------------------------------------------ admin
-    // no endpoint yet: they will be called from the "Manage Content Reports" admin page
+
+    @Transactional(readOnly = true)
+    public PageResponse<ComplaintDto> adminList(ComplaintView view, int page, int size) {
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE),
+                Sort.by(Sort.Order.desc("dateTime"), Sort.Order.desc("id")));
+        return PageResponse.from(complaints.findByStatusIn(view.statuses(), pageable).map(this::toDto));
+    }
 
     @Transactional
     public ComplaintDto accept(Long id) {

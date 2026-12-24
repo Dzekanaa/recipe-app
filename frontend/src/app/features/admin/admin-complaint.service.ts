@@ -1,0 +1,27 @@
+import { HttpClient, HttpParams } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+import { API_URL } from '../../core/api';
+import { Complaint } from '../../core/models/complaint.model';
+import { Page } from '../../core/models/page.model';
+
+export type ComplaintView = 'ACTIVE' | 'PROCESSED';
+
+export interface ComplaintQuery {
+  view: ComplaintView;
+  page: number;
+  size: number;
+}
+
+// Reports of all users (admins only).
+@Injectable({ providedIn: 'root' })
+export class AdminComplaintService {
+  private readonly http = inject(HttpClient);
+  private readonly url = `${API_URL}/admin/complaints`;
+
+  list(query: ComplaintQuery): Observable<Page<Complaint>> {
+    return this.http.get<Page<Complaint>>(this.url, {
+      params: new HttpParams({ fromObject: { ...query } }),
+    });
+  }
+}
