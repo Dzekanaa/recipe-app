@@ -3,8 +3,10 @@ package com.slopandfries.backend.controller;
 import com.slopandfries.backend.dto.AcceptComplaintRequest;
 import com.slopandfries.backend.dto.ComplaintDto;
 import com.slopandfries.backend.dto.PageResponse;
+import com.slopandfries.backend.dto.RejectComplaintRequest;
 import com.slopandfries.backend.model.ComplaintView;
 import com.slopandfries.backend.service.ComplaintService;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -13,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 //        view: ACTIVE or PROCESSED, sort: date, recipe, reporter, reason or status
 //   GET  /api/admin/complaints/{id}
 //   POST /api/admin/complaints/{id}/accept   { "removeContent": true }
-//   POST /api/admin/complaints/{id}/reject
+//   POST /api/admin/complaints/{id}/reject   { "reason": "..." }
 // Only NEW reports can be accepted or rejected (409 otherwise).
 @RestController
 @RequestMapping("/api/admin/complaints")
@@ -45,7 +47,7 @@ public class AdminComplaintController {
     }
 
     @PostMapping("/{id}/reject")
-    public ComplaintDto reject(@PathVariable Long id) {
-        return complaints.reject(id);
+    public ComplaintDto reject(@PathVariable Long id, @Valid @RequestBody RejectComplaintRequest body) {
+        return complaints.reject(id, body.reason());
     }
 }

@@ -19,5 +19,6 @@ public record ComplaintDto(
         boolean imageReported,
         ComplaintStatus status,
         LocalDateTime createdAt,
-        LocalDateTime statusChangedAt) {
+        LocalDateTime statusChangedAt,
+        String decisionReason) {
 }

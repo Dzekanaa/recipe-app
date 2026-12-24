@@ -27,6 +27,9 @@
           {{ statusLabels[c.status] }} on {{ c.statusChangedAt | date: 'd MMM y, HH:mm' }}
         </p>
       }
+      @if (c.decisionReason) {
+        <p class="whitespace-pre-line break-words">Rejection reason: {{ c.decisionReason }}</p>
+      }
       @if (c.status === 'NEW') {
         <div class="flex gap-2 pt-2">
           <button type="button" class="btn btn-success" (click)="open('accept')">Accept report</button>
@@ -91,9 +94,17 @@
           Remove the reported recipe permanently
         </label>
       }
+      @if (d === 'reject') {
+        <label class="flex flex-col gap-1">
+          <span>Reason (required)</span>
+          <textarea class="textarea w-full" maxlength="1000" rows="3" [value]="rejectReason()"
+            (input)="rejectReason.set($any($event.target).value)"></textarea>
+        </label>
+      }
       <div class="modal-action">
         <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="close()">Cancel</button>
-        <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="confirmDecision()">
+        <button type="button" class="btn btn-primary" [disabled]="saving() || (d === 'reject' && !rejectReason().trim())"
+          (click)="confirmDecision()">
           @if (saving()) {
             <span class="loading loading-spinner loading-sm"></span>
           }

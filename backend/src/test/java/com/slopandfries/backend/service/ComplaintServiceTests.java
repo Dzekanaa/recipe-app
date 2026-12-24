@@ -188,11 +188,18 @@ class ComplaintServiceTests {
     void rejectNotifiesReporter() {
         when(complaints.findById(10L)).thenReturn(Optional.of(complaint(ComplaintStatus.NEW)));
 
-        ComplaintDto dto = service.reject(10L);
+        ComplaintDto dto = service.reject(10L, " Not justified. ");
 
+        assertThat(dto.decisionReason()).isEqualTo("Not justified.");
         assertThat(dto.status()).isEqualTo(ComplaintStatus.REJECTED);
         verify(notifications).send(eq(ana), eq(NotificationType.COMPLAINT_DECISION),
                 contains("rejected"), eq(10L));
+    }
+
+    @Test
+    void rejectRequiresReason() {
+        assertStatus(() -> service.reject(10L, "  "), HttpStatus.BAD_REQUEST);
+        verifyNoInteractions(complaints, notifications);
     }
 
     @Test
@@ -200,7 +207,7 @@ class ComplaintServiceTests {
         when(complaints.findById(10L)).thenReturn(Optional.of(complaint(ComplaintStatus.WITHDRAWN)));
 
         assertStatus(() -> service.accept(10L, false), HttpStatus.CONFLICT);
-        assertStatus(() -> service.reject(10L), HttpStatus.CONFLICT);
+        assertStatus(() -> service.reject(10L, "No"), HttpStatus.CONFLICT);
         verifyNoInteractions(notifications);
     }
 

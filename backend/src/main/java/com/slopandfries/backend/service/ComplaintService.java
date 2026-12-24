@@ -133,8 +133,15 @@ public class ComplaintService {
     }
 
     @Transactional
-    public ComplaintDto reject(Long id) {
-        return decide(id, ComplaintStatus.REJECTED, "rejected");
+    public ComplaintDto reject(Long id, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Enter why the report is rejected.");
+        }
+        // decide() checks that the report is still NEW; the reason is saved in the same transaction
+        decide(id, ComplaintStatus.REJECTED, "rejected");
+        Complaint complaint = existing(id);
+        complaint.setDecisionReason(reason.trim());
+        return toDto(complaint);
     }
 
     // ---------------------------------------------------------------- helpers
@@ -175,7 +182,8 @@ public class ComplaintService {
                 c.isImageReported(),
                 c.getStatus(),
                 c.getDateTime(),
-                c.getStatusChangedAt());
+                c.getStatusChangedAt(),
+                c.getDecisionReason());
     }
 
     private User currentUser(String username) {
