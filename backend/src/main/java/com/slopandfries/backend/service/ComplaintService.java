@@ -14,6 +14,7 @@ import com.slopandfries.backend.repository.ComplaintRepository;
 import com.slopandfries.backend.repository.RecipeRepository;
 import com.slopandfries.backend.repository.UserRepository;
 import java.time.LocalDateTime;
+import java.util.Map;
 import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -29,6 +30,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class ComplaintService {
 
     public static final int MAX_PAGE_SIZE = 50;
+
+    // names accepted by the admin list -> entity properties
+    private static final Map<String, String> SORT_PROPERTIES = Map.of(
+            "date", "dateTime",
+            "recipe", "targetTitle",
+            "reporter", "reporter.username",
+            "reason", "reason",
+            "status", "status");
 
     private final ComplaintRepository complaints;
     private final UserRepository users;
@@ -90,10 +99,17 @@ public class ComplaintService {
     // ------------------------------------------------------------------ admin
 
     @Transactional(readOnly = true)
-    public PageResponse<ComplaintDto> adminList(ComplaintView view, int page, int size) {
+    public PageResponse<ComplaintDto> adminList(ComplaintView view, String search, String sort,
+                                                boolean ascending, int page, int size) {
+        String property = SORT_PROPERTIES.get(sort);
+        if (property == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The reports cannot be sorted by " + sort + ".");
+        }
+        Sort.Direction direction = ascending ? Sort.Direction.ASC : Sort.Direction.DESC;
         Pageable pageable = PageRequest.of(Math.max(page, 0), Math.clamp(size, 1, MAX_PAGE_SIZE),
-                Sort.by(Sort.Order.desc("dateTime"), Sort.Order.desc("id")));
-        return PageResponse.from(complaints.findByStatusIn(view.statuses(), pageable).map(this::toDto));
+                Sort.by(new Sort.Order(direction, property), Sort.Order.desc("id")));
+        return PageResponse.from(complaints.search(view.statuses(), search == null ? "" : search.trim(), pageable)
+                .map(this::toDto));
     }
 
     @Transactional

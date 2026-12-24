@@ -7,8 +7,13 @@ import { Page } from '../../core/models/page.model';
 
 export type ComplaintView = 'ACTIVE' | 'PROCESSED';
 
+export type ComplaintSort = 'date' | 'recipe' | 'reporter' | 'reason' | 'status';
+
 export interface ComplaintQuery {
   view: ComplaintView;
+  search: string;
+  sort: ComplaintSort;
+  direction: 'asc' | 'desc';
   page: number;
   size: number;
 }

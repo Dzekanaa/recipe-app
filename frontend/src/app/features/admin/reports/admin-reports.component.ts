@@ -10,7 +10,7 @@ import {
   ComplaintStatus,
 } from '../../../core/models/complaint.model';
 import { Page } from '../../../core/models/page.model';
-import { AdminComplaintService, ComplaintView } from '../admin-complaint.service';
+import { AdminComplaintService, ComplaintSort, ComplaintView } from '../admin-complaint.service';
 
 // /admin/reports: active and processed reports
 @Component({
@@ -34,13 +34,32 @@ export class AdminReportsComponent {
     { value: 'PROCESSED', label: 'Processed' },
   ];
 
+  protected readonly columns: { key: ComplaintSort; label: string }[] = [
+    { key: 'date', label: 'Date' },
+    { key: 'recipe', label: 'Recipe' },
+    { key: 'reporter', label: 'Reported by' },
+    { key: 'reason', label: 'Reason' },
+    { key: 'status', label: 'Status' },
+  ];
+
   private readonly pageSize = 10;
+  protected readonly search = signal('');
+  protected readonly sort = signal<ComplaintSort>('date');
+  protected readonly direction = signal<'asc' | 'desc'>('desc');
+  private searchTimer?: ReturnType<typeof setTimeout>;
   protected readonly view = signal<ComplaintView>('ACTIVE');
   protected readonly page = signal(0);
   private readonly reloadTick = signal(0);
   private readonly query = computed(() => ({
     tick: this.reloadTick(),
-    params: { view: this.view(), page: this.page(), size: this.pageSize },
+    params: {
+      view: this.view(),
+      search: this.search(),
+      sort: this.sort(),
+      direction: this.direction(),
+      page: this.page(),
+      size: this.pageSize,
+    },
   }));
 
   protected readonly result = signal<Page<Complaint> | null>(null);
@@ -73,6 +92,30 @@ export class AdminReportsComponent {
   protected setView(view: ComplaintView): void {
     this.view.set(view);
     this.page.set(0);
+  }
+
+  // waits until the admin stops typing
+  protected onSearch(value: string): void {
+    clearTimeout(this.searchTimer);
+    this.searchTimer = setTimeout(() => {
+      this.search.set(value.trim());
+      this.page.set(0);
+    }, 300);
+  }
+
+  // a second click on the same column reverses the order
+  protected sortBy(key: ComplaintSort): void {
+    if (this.sort() === key) {
+      this.direction.update((d) => (d === 'asc' ? 'desc' : 'asc'));
+    } else {
+      this.sort.set(key);
+      this.direction.set('asc');
+    }
+    this.page.set(0);
+  }
+
+  protected goTo(page: number): void {
+    this.page.set(page);
   }
 
   protected reload(): void {

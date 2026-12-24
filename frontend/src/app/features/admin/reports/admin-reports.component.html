@@ -1,10 +1,14 @@
 <div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
   <div role="tablist" class="tabs tabs-box w-fit">
     @for (v of views; track v.value) {
       <button type="button" role="tab" class="tab" [class.tab-active]="view() === v.value" (click)="setView(v.value)">
         {{ v.label }}
       </button>
     }
+  </div>
+  <input type="search" class="input w-full sm:w-72" placeholder="Search by recipe or user"
+    aria-label="Search reports" [value]="search()" (input)="onSearch($any($event.target).value)" />
   </div>
 
   @if (loadError(); as err) {
@@ -18,11 +22,16 @@
     <table class="table">
       <thead>
         <tr>
-          <th>Date</th>
-          <th>Recipe</th>
-          <th>Reported by</th>
-          <th>Reason</th>
-          <th>Status</th>
+          @for (col of columns; track col.key) {
+            <th [attr.aria-sort]="sort() === col.key ? (direction() === 'asc' ? 'ascending' : 'descending') : null">
+              <button type="button" class="cursor-pointer font-semibold" (click)="sortBy(col.key)">
+                {{ col.label }}
+                @if (sort() === col.key) {
+                  <span aria-hidden="true">{{ direction() === 'asc' ? '▲' : '▼' }}</span>
+                }
+              </button>
+            </th>
+          }
         </tr>
       </thead>
       <tbody>
@@ -50,4 +59,21 @@
       </div>
     }
   </div>
+
+  @if (result(); as r) {
+    @if (r.totalElements > 0) {
+      <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span class="text-base-content/70">{{ r.totalElements }} reports</span>
+        @if (r.totalPages > 1) {
+          <div class="join">
+            <button type="button" class="join-item btn btn-sm" aria-label="Previous page"
+              [disabled]="r.page === 0" (click)="goTo(r.page - 1)">«</button>
+            <span class="join-item btn btn-sm pointer-events-none">Page {{ r.page + 1 }} of {{ r.totalPages }}</span>
+            <button type="button" class="join-item btn btn-sm" aria-label="Next page"
+              [disabled]="r.page >= r.totalPages - 1" (click)="goTo(r.page + 1)">»</button>
+          </div>
+        }
+      </div>
+    }
+  }
 </div>

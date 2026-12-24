@@ -8,7 +8,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-//   GET  /api/admin/complaints?view=ACTIVE&page=0&size=10   (view: ACTIVE or PROCESSED)
+//   GET  /api/admin/complaints?view=ACTIVE&search=&sort=date&direction=desc&page=0&size=10
+//        view: ACTIVE or PROCESSED, sort: date, recipe, reporter, reason or status
 @RestController
 @RequestMapping("/api/admin/complaints")
 @PreAuthorize("hasRole('ADMIN')")
@@ -19,8 +20,11 @@ public class AdminComplaintController {
 
     @GetMapping
     public PageResponse<ComplaintDto> list(@RequestParam(defaultValue = "ACTIVE") ComplaintView view,
+                                           @RequestParam(defaultValue = "") String search,
+                                           @RequestParam(defaultValue = "date") String sort,
+                                           @RequestParam(defaultValue = "desc") String direction,
                                            @RequestParam(defaultValue = "0") int page,
                                            @RequestParam(defaultValue = "10") int size) {
-        return complaints.adminList(view, page, size);
+        return complaints.adminList(view, search, sort, "asc".equalsIgnoreCase(direction), page, size);
     }
 }

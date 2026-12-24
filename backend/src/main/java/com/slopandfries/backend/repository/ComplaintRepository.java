@@ -8,12 +8,19 @@ import java.util.Optional;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 public interface ComplaintRepository extends JpaRepository<Complaint, Long> {
 
     Page<Complaint> findByReporterId(Long reporterId, Pageable pageable);
 
-    Page<Complaint> findByStatusIn(Collection<ComplaintStatus> statuses, Pageable pageable);
+    // admin list; an empty search matches everything
+    @Query("select c from Complaint c where c.status in :statuses and (:search = ''"
+            + " or lower(c.targetTitle) like lower(concat('%', :search, '%'))"
+            + " or lower(c.reporter.username) like lower(concat('%', :search, '%')))")
+    Page<Complaint> search(@Param("statuses") Collection<ComplaintStatus> statuses,
+                           @Param("search") String search, Pageable pageable);
 
     // a user can only touch their own complaints
     Optional<Complaint> findByIdAndReporterId(Long id, Long reporterId);
