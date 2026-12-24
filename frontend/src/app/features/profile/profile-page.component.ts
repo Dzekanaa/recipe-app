@@ -1,7 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { NotificationService } from '../../core/services/notification.service';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { apiErrorMessage, fileUrl } from '../../core/api';
 import { Profile, regionLabel } from '../../core/models/profile.model';
@@ -21,6 +22,8 @@ export class ProfilePageComponent {
 
   private readonly api = inject(ProfileService);
   private readonly auth = inject(AuthService);
+  private readonly notifications = inject(NotificationService);
+private readonly router = inject(Router);
 
   protected readonly profile = signal<Profile | null>(null);
   protected readonly loading = signal(true);
@@ -70,4 +73,11 @@ export class ProfilePageComponent {
   protected reload(): void {
     this.reloadTick.update((n) => n + 1);
   }
+
+  protected signOut(): void {
+  this.auth.logout();
+  this.api.clearCurrent();
+  this.notifications.clear();
+  this.router.navigate(['/auth/login']);
+}
 }

@@ -101,9 +101,13 @@
 
         @if (isOwn()) {
           <hr class="my-5 border-base-300" />
-          <p>
+          <div class="flex flex-col items-start gap-2">
+            <a routerLink="/recipes/new" class="link link-primary text-sm">Add new recipe</a>
             <a routerLink="/profile/request-category" class="link link-primary text-sm">Request new ingredient category</a>
-          </p>
+          </div>
+
+          <hr class="my-5 border-base-300" />
+          <button type="button" class="btn btn-outline btn-primary btn-sm" (click)="signOut()">Sign out</button>
         }
       </div>
     </article>
