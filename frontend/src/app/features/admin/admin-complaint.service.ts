@@ -33,4 +33,12 @@ export class AdminComplaintService {
   get(id: number): Observable<Complaint> {
     return this.http.get<Complaint>(`${this.url}/${id}`);
   }
+
+  accept(id: number): Observable<Complaint> {
+    return this.http.post<Complaint>(`${this.url}/${id}/accept`, null);
+  }
+
+  reject(id: number): Observable<Complaint> {
+    return this.http.post<Complaint>(`${this.url}/${id}/reject`, null);
+  }
 }

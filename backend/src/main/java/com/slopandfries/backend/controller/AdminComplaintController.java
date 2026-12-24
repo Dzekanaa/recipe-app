@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.*;
 //   GET  /api/admin/complaints?view=ACTIVE&search=&sort=date&direction=desc&page=0&size=10
 //        view: ACTIVE or PROCESSED, sort: date, recipe, reporter, reason or status
 //   GET  /api/admin/complaints/{id}
+//   POST /api/admin/complaints/{id}/accept
+//   POST /api/admin/complaints/{id}/reject
+// Only NEW reports can be accepted or rejected (409 otherwise).
 @RestController
 @RequestMapping("/api/admin/complaints")
 @PreAuthorize("hasRole('ADMIN')")
@@ -32,5 +35,15 @@ public class AdminComplaintController {
     @GetMapping("/{id}")
     public ComplaintDto get(@PathVariable Long id) {
         return complaints.adminGet(id);
+    }
+
+    @PostMapping("/{id}/accept")
+    public ComplaintDto accept(@PathVariable Long id) {
+        return complaints.accept(id);
+    }
+
+    @PostMapping("/{id}/reject")
+    public ComplaintDto reject(@PathVariable Long id) {
+        return complaints.reject(id);
     }
 }

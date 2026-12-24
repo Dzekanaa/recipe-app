@@ -27,6 +27,12 @@
           {{ statusLabels[c.status] }} on {{ c.statusChangedAt | date: 'd MMM y, HH:mm' }}
         </p>
       }
+      @if (c.status === 'NEW') {
+        <div class="flex gap-2 pt-2">
+          <button type="button" class="btn btn-success" (click)="open('accept')">Accept report</button>
+          <button type="button" class="btn btn-error btn-outline" (click)="open('reject')">Reject report</button>
+        </div>
+      }
     </section>
 
     <section class="flex flex-col gap-3 rounded-box border border-base-300 bg-base-100 p-4">
@@ -70,3 +76,26 @@
     </section>
   }
 </div>
+
+@if (decision(); as d) {
+  <div class="modal modal-open" role="alertdialog" aria-modal="true" aria-labelledby="decision-title">
+    <div class="modal-box">
+      <h3 id="decision-title" class="text-lg font-bold">
+        {{ d === 'accept' ? 'Accept the report?' : 'Reject the report?' }}
+      </h3>
+      <p class="py-3">The decision cannot be changed later. The user who sent the report will be notified.</p>
+      <div class="modal-action">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="close()">Cancel</button>
+        <button type="button" class="btn btn-primary" [disabled]="saving()" (click)="confirmDecision()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          {{ d === 'accept' ? 'Accept' : 'Reject' }}
+        </button>
+      </div>
+    </div>
+    <div class="modal-backdrop" (click)="close()"></div>
+  </div>
+}
+
+<app-toast-container />
