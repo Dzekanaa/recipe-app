@@ -1,0 +1,83 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+  <div role="tablist" class="tabs tabs-box w-fit">
+    @for (v of views; track v.value) {
+      <button type="button" role="tab" class="tab" [class.tab-active]="view() === v.value" (click)="setView(v.value)">
+        {{ v.label }}
+      </button>
+    }
+  </div>
+  <input type="search" class="input w-full sm:w-72" placeholder="Search by recipe or user"
+    aria-label="Search reports" [value]="search()" (input)="onSearch($any($event.target).value)" />
+  </div>
+
+  @if (loadError(); as err) {
+    <div role="alert" class="alert alert-error alert-soft">
+      <span>{{ err }}</span>
+      <button type="button" class="btn btn-sm" (click)="reload()">Try again</button>
+    </div>
+  }
+
+  <div class="relative overflow-x-auto rounded-box border border-base-300 bg-base-100">
+    <table class="table">
+      <thead>
+        <tr>
+          @for (col of columns; track col.key) {
+            <th [attr.aria-sort]="sort() === col.key ? (direction() === 'asc' ? 'ascending' : 'descending') : null">
+              <button type="button" class="cursor-pointer font-semibold" (click)="sortBy(col.key)">
+                {{ col.label }}
+                @if (sort() === col.key) {
+                  <span aria-hidden="true">{{ direction() === 'asc' ? '▲' : '▼' }}</span>
+                }
+              </button>
+            </th>
+          }
+          <th class="text-right">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (c of result()?.content ?? []; track c.id) {
+          <tr class="hover:bg-base-200">
+            <td class="whitespace-nowrap">{{ c.createdAt | date: 'd MMM y, HH:mm' }}</td>
+            <td class="font-medium">{{ c.targetTitle }}</td>
+            <td>{{ c.reporterUsername }}</td>
+            <td>{{ reasonLabel(c.reason) }}</td>
+            <td><span class="badge badge-soft" [class]="badgeClass[c.status]">{{ statusLabels[c.status] }}</span></td>
+            <td class="text-right">
+              <a class="btn btn-sm btn-outline whitespace-nowrap" [routerLink]="['/admin/reports', c.id]">View report</a>
+            </td>
+          </tr>
+        } @empty {
+          @if (!loading() && !loadError()) {
+            <tr>
+              <td colspan="6" class="py-10 text-center text-base-content/60">No reports.</td>
+            </tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    @if (loading()) {
+      <div class="absolute inset-0 flex min-h-24 items-center justify-center bg-base-100/60">
+        <span class="loading loading-spinner loading-md" aria-label="Loading"></span>
+      </div>
+    }
+  </div>
+
+  @if (result(); as r) {
+    @if (r.totalElements > 0) {
+      <div class="flex flex-wrap items-center justify-between gap-3 text-sm">
+        <span class="text-base-content/70">{{ r.totalElements }} reports</span>
+        @if (r.totalPages > 1) {
+          <div class="join">
+            <button type="button" class="join-item btn btn-sm" aria-label="Previous page"
+              [disabled]="r.page === 0" (click)="goTo(r.page - 1)">«</button>
+            <span class="join-item btn btn-sm pointer-events-none">Page {{ r.page + 1 }} of {{ r.totalPages }}</span>
+            <button type="button" class="join-item btn btn-sm" aria-label="Next page"
+              [disabled]="r.page >= r.totalPages - 1" (click)="goTo(r.page + 1)">»</button>
+          </div>
+        }
+      </div>
+    }
+  }
+</div>

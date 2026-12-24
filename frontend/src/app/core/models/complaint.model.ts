@@ -31,6 +31,7 @@ export interface Complaint {
   status: ComplaintStatus;
   createdAt: string;
   statusChangedAt: string | null; // null while NEW
+  decisionReason: string | null; // only for rejected reports
 }
 
 export const COMPLAINT_EXPLANATION_MAX_LENGTH = 1000;

@@ -9,7 +9,7 @@ import { LOOKUP_TYPES } from '../../core/models/lookup.model';
     <section class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-8">
       <header>
         <h1 class="text-2xl font-bold text-primary">Admin</h1>
-        <p class="text-base-content/70">Manage the values used in recipes, category requests and administrators.</p>
+        <p class="text-base-content/70">Manage the values used in recipes, category requests, administrators and content reports.</p>
       </header>
 
       <nav role="tablist" class="tabs tabs-border overflow-x-auto" aria-label="Admin sections">
@@ -22,6 +22,7 @@ import { LOOKUP_TYPES } from '../../core/models/lookup.model';
           Category requests
         </a>
         <a role="tab" class="tab whitespace-nowrap" routerLink="users" routerLinkActive="tab-active">Users</a>
+        <a role="tab" class="tab whitespace-nowrap" routerLink="reports" routerLinkActive="tab-active">Reports</a>
       </nav>
 
       <router-outlet />

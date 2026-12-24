@@ -55,6 +55,10 @@ public class Complaint {
     // when it was accepted, rejected or withdrawn
     private LocalDateTime statusChangedAt;
 
+    // why an administrator rejected the report, null otherwise
+    @Column(columnDefinition = "TEXT")
+    private String decisionReason;
+
     public boolean isNew() {
         return status == ComplaintStatus.NEW;
     }

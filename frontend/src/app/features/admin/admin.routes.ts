@@ -23,6 +23,16 @@ export const ADMIN_ROUTES: Routes = [
           ),
       },
       {
+        path: 'reports',
+        loadComponent: () =>
+          import('./reports/admin-reports.component').then((m) => m.AdminReportsComponent),
+      },
+      {
+        path: 'reports/:id',
+        loadComponent: () =>
+          import('./reports/admin-report-details.component').then((m) => m.AdminReportDetailsComponent),
+      },
+      {
         path: ':type',
         canMatch: [knownLookupType],
         loadComponent: () =>
