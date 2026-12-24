@@ -1,0 +1,58 @@
+<dialog #dialog class="modal" aria-labelledby="report-dialog-title"
+  (cancel)="onCancel($event)" (close)="closed.emit()">
+  <div class="modal-box">
+    <h2 id="report-dialog-title" class="text-xl font-bold">Report {{ targetLabel() }}</h2>
+    <p class="mt-1 text-sm text-base-content/70">
+      You are reporting <strong>{{ targetTitle() }}</strong>. An administrator will review it and you will
+      get a notification about the decision.
+    </p>
+
+    <form class="mt-4 flex flex-col gap-4" [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <!-- reason -->
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Reason</legend>
+        <select class="select w-full" formControlName="reason" aria-label="Reason"
+          [class.select-error]="reasonError()">
+          <option [ngValue]="null" disabled>Choose a reason…</option>
+          @for (r of reasons; track r.value) {
+            <option [ngValue]="r.value">{{ r.label }}</option>
+          }
+        </select>
+        @if (reasonError(); as e) {
+          <p class="label text-error">{{ e }}</p>
+        }
+      </fieldset>
+
+      <!-- explanation -->
+      <fieldset class="fieldset">
+        <legend class="fieldset-legend">Explanation <span class="font-normal text-base-content/60">(optional)</span></legend>
+        <textarea class="textarea h-28 w-full" formControlName="explanation" aria-label="Explanation"
+          placeholder="What is wrong with it?"
+          [class.textarea-error]="explanationLength() > explanationMax"></textarea>
+        <p class="label justify-end" [class.text-error]="explanationLength() > explanationMax">
+          {{ explanationLength() }} / {{ explanationMax }}
+        </p>
+      </fieldset>
+
+      <!-- image -->
+      <label class="flex cursor-pointer items-center gap-3 text-sm">
+        <input type="checkbox" class="checkbox checkbox-primary checkbox-sm" formControlName="imageReported" />
+        Report inappropriate image
+      </label>
+
+      @if (saveError(); as e) {
+        <div role="alert" class="alert alert-error alert-soft">{{ e }}</div>
+      }
+
+      <div class="modal-action mt-2">
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="dialog.close()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          @if (saving()) {
+            <span class="loading loading-spinner loading-sm"></span>
+          }
+          Send report
+        </button>
+      </div>
+    </form>
+  </div>
+</dialog>

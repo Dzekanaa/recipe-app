@@ -4,6 +4,7 @@ import { authGuard } from '../../core/guards/auth.guard';
 // /profile                   own profile                     (signed in)
 // /profile/edit              edit own profile                (signed in)
 // /profile/request-category  ask for a new ingredient category (signed in)
+// /profile/reports           own reports and their status    (signed in)
 // /profile/:username         anyone's profile                (public)
 // fixed paths must stay above ':username', otherwise they would be read as usernames
 export const PROFILE_ROUTES: Routes = [
@@ -26,6 +27,13 @@ export const PROFILE_ROUTES: Routes = [
       import('./category-request/category-request-page.component').then(
         (m) => m.CategoryRequestPageComponent,
       ),
+  },
+  {
+    path: 'reports',
+    title: 'My reports',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./my-reports/my-reports-page.component').then((m) => m.MyReportsPageComponent),
   },
   {
     path: ':username',
