@@ -42,6 +42,8 @@ class ComplaintServiceTests {
     private RecipeRepository recipes;
     @Mock
     private NotificationService notifications;
+    @Mock
+    private RecipeService recipeService;
 
     @InjectMocks
     private ComplaintService service;
@@ -166,11 +168,20 @@ class ComplaintServiceTests {
     void acceptNotifiesReporter() {
         when(complaints.findById(10L)).thenReturn(Optional.of(complaint(ComplaintStatus.NEW)));
 
-        ComplaintDto dto = service.accept(10L);
+        ComplaintDto dto = service.accept(10L, false);
 
         assertThat(dto.status()).isEqualTo(ComplaintStatus.ACCEPTED);
         verify(notifications).send(eq(ana), eq(NotificationType.COMPLAINT_DECISION),
                 contains("accepted"), eq(10L));
+    }
+
+    @Test
+    void acceptWithRemovalDeletesTheRecipe() {
+        when(complaints.findById(10L)).thenReturn(Optional.of(complaint(ComplaintStatus.NEW)));
+
+        service.accept(10L, true);
+
+        verify(recipeService).deleteAsAdmin(5L);
     }
 
     @Test
@@ -188,7 +199,7 @@ class ComplaintServiceTests {
     void withdrawnComplaintCannotBeDecided() {
         when(complaints.findById(10L)).thenReturn(Optional.of(complaint(ComplaintStatus.WITHDRAWN)));
 
-        assertStatus(() -> service.accept(10L), HttpStatus.CONFLICT);
+        assertStatus(() -> service.accept(10L, false), HttpStatus.CONFLICT);
         assertStatus(() -> service.reject(10L), HttpStatus.CONFLICT);
         verifyNoInteractions(notifications);
     }

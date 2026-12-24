@@ -146,12 +146,25 @@ public class RecipeService {
 
     @Transactional
     public void delete(String username, Long id) {
-        Recipe recipe = ownedRecipe(username, id);
+        remove(ownedRecipe(username, id));
+    }
+
+    // used when an administrator accepts a report; the caller checks the permission
+    @Transactional
+    public void deleteAsAdmin(Long id) {
+        recipes.findById(id).ifPresent(this::remove);
+    }
+
+    private void remove(Recipe recipe) {
         List<String> files = new ArrayList<>();
         if (recipe.getMainPhoto() != null) files.add(fileName(recipe.getMainPhoto().getUrl()));
         recipe.getAdditionalPhotos().forEach(photo -> files.add(fileName(photo.getUrl())));
         recipe.getSteps().forEach(step -> step.getPhotos().forEach(photo -> files.add(fileName(photo.getUrl()))));
         if (recipe.getVideoUrl() != null) files.add(fileName(recipe.getVideoUrl()));
+        recipes.removeFromFavorites(recipe.getId());
+        recipes.detachModifications(recipe.getId());
+        recipes.detachCommentReplies(recipe.getId());
+        recipes.deleteComments(recipe.getId());
         recipes.delete(recipe);
         // File removal happens after the database transaction commits.
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

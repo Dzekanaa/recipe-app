@@ -1,5 +1,6 @@
 package com.slopandfries.backend.controller;
 
+import com.slopandfries.backend.dto.AcceptComplaintRequest;
 import com.slopandfries.backend.dto.ComplaintDto;
 import com.slopandfries.backend.dto.PageResponse;
 import com.slopandfries.backend.model.ComplaintView;
@@ -11,7 +12,7 @@ import org.springframework.web.bind.annotation.*;
 //   GET  /api/admin/complaints?view=ACTIVE&search=&sort=date&direction=desc&page=0&size=10
 //        view: ACTIVE or PROCESSED, sort: date, recipe, reporter, reason or status
 //   GET  /api/admin/complaints/{id}
-//   POST /api/admin/complaints/{id}/accept
+//   POST /api/admin/complaints/{id}/accept   { "removeContent": true }
 //   POST /api/admin/complaints/{id}/reject
 // Only NEW reports can be accepted or rejected (409 otherwise).
 @RestController
@@ -38,8 +39,9 @@ public class AdminComplaintController {
     }
 
     @PostMapping("/{id}/accept")
-    public ComplaintDto accept(@PathVariable Long id) {
-        return complaints.accept(id);
+    public ComplaintDto accept(@PathVariable Long id,
+                               @RequestBody(required = false) AcceptComplaintRequest body) {
+        return complaints.accept(id, body != null && body.removeContent());
     }
 
     @PostMapping("/{id}/reject")

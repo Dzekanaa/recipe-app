@@ -37,6 +37,7 @@ export class AdminReportDetailsComponent {
   private readonly toasts = inject(ToastService);
   protected readonly decision = signal<'accept' | 'reject' | null>(null);
   protected readonly saving = signal(false);
+  protected readonly removeContent = signal(false);
 
   constructor() {
     this.load();
@@ -56,6 +57,7 @@ export class AdminReportDetailsComponent {
   }
 
   protected open(decision: 'accept' | 'reject'): void {
+    this.removeContent.set(false);
     this.decision.set(decision);
   }
 
@@ -66,7 +68,7 @@ export class AdminReportDetailsComponent {
   protected confirmDecision(): void {
     const decision = this.decision();
     if (!decision || this.saving()) return;
-    const request = decision === 'accept' ? this.api.accept(this.id) : this.api.reject(this.id);
+    const request = decision === 'accept' ? this.api.accept(this.id, this.removeContent()) : this.api.reject(this.id);
     this.saving.set(true);
     request.pipe(finalize(() => this.saving.set(false))).subscribe({
       next: () => {

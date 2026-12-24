@@ -43,6 +43,7 @@ public class ComplaintService {
     private final UserRepository users;
     private final RecipeRepository recipes;
     private final NotificationService notifications;
+    private final RecipeService recipeService;
 
     // ------------------------------------------------------------------- user
 
@@ -118,8 +119,17 @@ public class ComplaintService {
     }
 
     @Transactional
-    public ComplaintDto accept(Long id) {
-        return decide(id, ComplaintStatus.ACCEPTED, "accepted");
+    public ComplaintDto accept(Long id, boolean removeContent) {
+        ComplaintDto accepted = decide(id, ComplaintStatus.ACCEPTED, "accepted");
+        if (!removeContent || accepted.type() != ComplaintType.RECIPE) {
+            return accepted;
+        }
+        // other open reports of the same recipe are settled by removing it
+        complaints.findByTypeAndTargetIdAndStatus(accepted.type(), accepted.targetId(), ComplaintStatus.NEW).stream()
+                .filter(other -> !other.getId().equals(id))
+                .forEach(other -> decide(other.getId(), ComplaintStatus.ACCEPTED, "accepted"));
+        recipeService.deleteAsAdmin(accepted.targetId());
+        return toDto(existing(id));
     }
 
     @Transactional
